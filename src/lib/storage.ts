@@ -230,6 +230,14 @@ export function completeLevel(
   return saveProgress(next);
 }
 
+export function isLevelUnlocked(
+  level: number,
+  completedLevels: number[]
+): boolean {
+  if (level <= 1) return true;
+  return completedLevels.includes(level - 1) || completedLevels.includes(level);
+}
+
 export function getSuggestedLevel(
   gameId: GameId,
   totalLevels = getTotalLevelsForGame(gameId)

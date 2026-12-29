@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, Grid2x2, Star, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Grid2x2, Lock, Star, X } from "lucide-react";
 import {
   getProgress,
+  isLevelUnlocked,
   subscribeProgress,
   type GameId,
 } from "@/lib/storage";
@@ -50,6 +51,9 @@ export function LevelBar({
   const currentMeta =
     levels.find((l) => l.level === currentLevel) ?? levels[0];
   const isCompleted = completed.includes(currentLevel);
+  const canGoNext =
+    currentLevel < levels.length &&
+    isLevelUnlocked(currentLevel + 1, completed);
 
   const worldCount = Math.ceil(levels.length / 10);
   const tierCount = Math.ceil(worldCount / 5);
@@ -71,7 +75,7 @@ export function LevelBar({
   };
 
   const handleNext = () => {
-    if (currentLevel >= levels.length) return;
+    if (!canGoNext) return;
     playTap();
     onSelectLevel(currentLevel + 1);
   };
@@ -115,15 +119,23 @@ export function LevelBar({
         <button
           type="button"
           onClick={handleNext}
-          disabled={currentLevel >= levels.length}
-          aria-label="Nivel siguiente"
+          disabled={!canGoNext}
+          aria-label={
+            canGoNext
+              ? "Nivel siguiente"
+              : "Completa este nivel para desbloquear el siguiente"
+          }
           className={`w-[54px] h-[54px] sm:w-[60px] sm:h-[60px] rounded-2xl flex items-center justify-center transition-all ${
-            currentLevel < levels.length
+            canGoNext
               ? "bg-sky-100 text-sky-700 active:scale-90"
-              : "bg-slate-100 text-slate-300"
+              : "bg-slate-100 text-slate-300 cursor-not-allowed"
           }`}
         >
-          <ChevronRight className="w-8 h-8" strokeWidth={3} />
+          {canGoNext || currentLevel >= levels.length ? (
+            <ChevronRight className="w-8 h-8" strokeWidth={3} />
+          ) : (
+            <Lock className="w-6 h-6" strokeWidth={2.7} />
+          )}
         </button>
       </div>
 
@@ -253,23 +265,32 @@ export function LevelBar({
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 sm:gap-3">
               {visibleLevels.map((item) => {
                 const done = completed.includes(item.level);
+                const unlocked = isLevelUnlocked(item.level, completed);
                 const active = item.level === currentLevel;
                 return (
                   <button
                     key={item.level}
                     type="button"
+                    disabled={!unlocked}
                     onClick={() => {
+                      if (!unlocked) return;
                       playTap();
                       onSelectLevel(item.level);
                       setOpen(false);
                     }}
-                    aria-label={`Nivel ${item.level}: ${item.title}`}
-                    className={`relative min-h-[96px] sm:min-h-[104px] rounded-3xl border-4 border-b-[7px] p-2 flex flex-col items-center justify-center gap-1 transition-all active:translate-y-1 ${
-                      active
-                        ? "bg-gradient-to-b from-indigo-400 to-violet-500 border-white border-b-indigo-700 text-white ring-4 ring-yellow-300 scale-105"
-                        : done
-                          ? "bg-gradient-to-b from-amber-100 to-yellow-200 border-white border-b-amber-400 text-amber-950"
-                          : "bg-white border-sky-100 border-b-slate-300 text-slate-700"
+                    aria-label={
+                      unlocked
+                        ? `Nivel ${item.level}: ${item.title}`
+                        : `Nivel ${item.level} bloqueado`
+                    }
+                    className={`relative min-h-[96px] sm:min-h-[104px] rounded-3xl border-4 border-b-[7px] p-2 flex flex-col items-center justify-center gap-1 transition-all ${
+                      !unlocked
+                        ? "bg-slate-100/90 border-slate-200 border-b-slate-300 text-slate-400 cursor-not-allowed opacity-75"
+                        : active
+                          ? "bg-gradient-to-b from-indigo-400 to-violet-500 border-white border-b-indigo-700 text-white ring-4 ring-yellow-300 scale-105 active:translate-y-1"
+                          : done
+                            ? "bg-gradient-to-b from-amber-100 to-yellow-200 border-white border-b-amber-400 text-amber-950 active:translate-y-1"
+                            : "bg-white border-sky-100 border-b-slate-300 text-slate-700 active:translate-y-1"
                     }`}
                   >
                     {done && (
@@ -277,18 +298,29 @@ export function LevelBar({
                         ⭐
                       </span>
                     )}
-                    <span className="text-3xl sm:text-4xl leading-none">
-                      {item.emoji}
-                    </span>
+                    {unlocked ? (
+                      <span className="text-3xl sm:text-4xl leading-none">
+                        {item.emoji}
+                      </span>
+                    ) : (
+                      <Lock
+                        className="w-7 h-7 sm:w-8 sm:h-8 text-slate-400"
+                        strokeWidth={2.6}
+                      />
+                    )}
                     <span className="text-xl sm:text-2xl font-black leading-none">
                       {item.level}
                     </span>
                     <span
                       className={`text-[11px] font-bold leading-tight text-center line-clamp-1 ${
-                        active ? "text-white/95" : "text-slate-500"
+                        !unlocked
+                          ? "text-slate-400"
+                          : active
+                            ? "text-white/95"
+                            : "text-slate-500"
                       }`}
                     >
-                      {item.title}
+                      {unlocked ? item.title : "Bloqueado"}
                     </span>
                   </button>
                 );
