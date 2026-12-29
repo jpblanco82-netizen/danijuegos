@@ -1,0 +1,1182 @@
+import type { LevelMeta } from "@/components/LevelBar";
+import type { DinoKind } from "@/components/DinoSvg";
+import type { GuideKind } from "@/components/DrawingGuideSvg";
+
+export const NUMBER_WORDS: Record<number, string> = {
+  1: "uno",
+  2: "dos",
+  3: "tres",
+  4: "cuatro",
+  5: "cinco",
+  6: "seis",
+  7: "siete",
+  8: "ocho",
+  9: "nueve",
+  10: "diez",
+  11: "once",
+  12: "doce",
+  13: "trece",
+  14: "catorce",
+  15: "quince",
+  16: "dieciséis",
+  17: "diecisiete",
+  18: "dieciocho",
+  19: "diecinueve",
+  20: "veinte",
+};
+
+/* ============================================================================
+ * 1. MEMORY — 50 NIVELES PROGRESIVOS (2 parejas → 8 parejas)
+ * ========================================================================== */
+
+export interface MemoryItem {
+  id: string;
+  name: string;
+  emoji?: string;
+  dino?: DinoKind;
+  bgClass: string;
+}
+
+export interface MemoryLevelConfig extends LevelMeta {
+  pairs: number;
+  starsReward: number;
+  cardBackGradient: string;
+  gridClass: string;
+  items: MemoryItem[];
+}
+
+const MEMORY_POOLS: Record<string, { emoji: string; title: string; gradient: string; items: MemoryItem[] }> = {
+  granja: {
+    emoji: "🐶",
+    title: "Granja",
+    gradient: "from-emerald-400 to-teal-500",
+    items: [
+      { id: "perro", name: "Perro", emoji: "🐶", bgClass: "bg-yellow-100" },
+      { id: "gato", name: "Gato", emoji: "🐱", bgClass: "bg-pink-100" },
+      { id: "vaca", name: "Vaca", emoji: "🐮", bgClass: "bg-slate-100" },
+      { id: "cerdo", name: "Cerdito", emoji: "🐷", bgClass: "bg-rose-100" },
+      { id: "pollito", name: "Pollito", emoji: "🐥", bgClass: "bg-amber-100" },
+      { id: "conejo", name: "Conejo", emoji: "🐰", bgClass: "bg-purple-100" },
+      { id: "caballo", name: "Caballo", emoji: "🐴", bgClass: "bg-orange-100" },
+      { id: "oveja", name: "Oveja", emoji: "🐑", bgClass: "bg-sky-100" },
+    ],
+  },
+  selva: {
+    emoji: "🦁",
+    title: "Selva",
+    gradient: "from-amber-400 to-orange-500",
+    items: [
+      { id: "leon", name: "León", emoji: "🦁", bgClass: "bg-amber-100" },
+      { id: "elefante", name: "Elefante", emoji: "🐘", bgClass: "bg-sky-100" },
+      { id: "mono", name: "Mono", emoji: "🐵", bgClass: "bg-orange-100" },
+      { id: "tigre", name: "Tigre", emoji: "🐯", bgClass: "bg-yellow-100" },
+      { id: "jirafa", name: "Jirafa", emoji: "🦒", bgClass: "bg-amber-100" },
+      { id: "panda", name: "Panda", emoji: "🐼", bgClass: "bg-slate-100" },
+      { id: "rana", name: "Rana", emoji: "🐸", bgClass: "bg-lime-100" },
+      { id: "zorro", name: "Zorro", emoji: "🦊", bgClass: "bg-rose-100" },
+    ],
+  },
+  frutas: {
+    emoji: "🍓",
+    title: "Frutas",
+    gradient: "from-rose-400 to-pink-500",
+    items: [
+      { id: "fresa", name: "Fresa", emoji: "🍓", bgClass: "bg-rose-100" },
+      { id: "platano", name: "Plátano", emoji: "🍌", bgClass: "bg-yellow-100" },
+      { id: "sandia", name: "Sandía", emoji: "🍉", bgClass: "bg-emerald-100" },
+      { id: "manzana", name: "Manzana", emoji: "🍎", bgClass: "bg-red-100" },
+      { id: "naranja", name: "Naranja", emoji: "🍊", bgClass: "bg-orange-100" },
+      { id: "uvas", name: "Uvas", emoji: "🍇", bgClass: "bg-purple-100" },
+      { id: "pina", name: "Piña", emoji: "🍍", bgClass: "bg-amber-100" },
+      { id: "cereza", name: "Cerezas", emoji: "🍒", bgClass: "bg-pink-100" },
+    ],
+  },
+  vehiculos: {
+    emoji: "🚗",
+    title: "Vehículos",
+    gradient: "from-sky-400 to-blue-600",
+    items: [
+      { id: "coche", name: "Coche", emoji: "🚗", bgClass: "bg-red-100" },
+      { id: "bomberos", name: "Camión de bomberos", emoji: "🚒", bgClass: "bg-orange-100" },
+      { id: "tren", name: "Tren", emoji: "🚂", bgClass: "bg-emerald-100" },
+      { id: "avion", name: "Avión", emoji: "✈️", bgClass: "bg-sky-100" },
+      { id: "barco", name: "Barco", emoji: "⛵", bgClass: "bg-cyan-100" },
+      { id: "autobus", name: "Autobús", emoji: "🚌", bgClass: "bg-yellow-100" },
+      { id: "tractor", name: "Tractor", emoji: "🚜", bgClass: "bg-lime-100" },
+      { id: "helicoptero", name: "Helicóptero", emoji: "🚁", bgClass: "bg-indigo-100" },
+    ],
+  },
+  dinos: {
+    emoji: "🦕",
+    title: "Dinosaurios",
+    gradient: "from-violet-400 to-purple-600",
+    items: [
+      { id: "trex", name: "Tiranosaurio", dino: "trex", bgClass: "bg-emerald-100" },
+      { id: "triceratops", name: "Triceratops", dino: "triceratops", bgClass: "bg-orange-100" },
+      { id: "braquiosaurio", name: "Braquiosaurio", dino: "brachiosaurus", bgClass: "bg-sky-100" },
+      { id: "estegosaurio", name: "Estegosaurio", dino: "stegosaurus", bgClass: "bg-purple-100" },
+      { id: "pterodactilo", name: "Pterodáctilo", dino: "pterodactyl", bgClass: "bg-amber-100" },
+      { id: "anquilosaurio", name: "Anquilosaurio", dino: "ankylosaurus", bgClass: "bg-rose-100" },
+      { id: "huevo", name: "Huevo de dino", emoji: "🥚", bgClass: "bg-yellow-100" },
+      { id: "volcan", name: "Volcán", emoji: "🌋", bgClass: "bg-red-100" },
+    ],
+  },
+  oceano: {
+    emoji: "🌊",
+    title: "Océano",
+    gradient: "from-cyan-400 to-blue-600",
+    items: [
+      { id: "pez", name: "Pez", emoji: "🐠", bgClass: "bg-cyan-100" },
+      { id: "pulpo", name: "Pulpo", emoji: "🐙", bgClass: "bg-pink-100" },
+      { id: "ballena", name: "Ballena", emoji: "🐳", bgClass: "bg-sky-100" },
+      { id: "tortuga", name: "Tortuga", emoji: "🐢", bgClass: "bg-emerald-100" },
+      { id: "cangrejo", name: "Cangrejo", emoji: "🦀", bgClass: "bg-rose-100" },
+      { id: "delfin", name: "Delfín", emoji: "🐬", bgClass: "bg-blue-100" },
+      { id: "medusa", name: "Medusa", emoji: "🪼", bgClass: "bg-purple-100" },
+      { id: "estrella-mar", name: "Estrella de mar", emoji: "⭐", bgClass: "bg-amber-100" },
+    ],
+  },
+  espacio: {
+    emoji: "🚀",
+    title: "Espacio",
+    gradient: "from-indigo-500 to-violet-700",
+    items: [
+      { id: "cohete", name: "Cohete", emoji: "🚀", bgClass: "bg-indigo-100" },
+      { id: "sol", name: "Sol", emoji: "☀️", bgClass: "bg-yellow-100" },
+      { id: "luna", name: "Luna", emoji: "🌙", bgClass: "bg-amber-100" },
+      { id: "estrella", name: "Estrella", emoji: "🌟", bgClass: "bg-orange-100" },
+      { id: "planeta", name: "Planeta", emoji: "🪐", bgClass: "bg-purple-100" },
+      { id: "alien", name: "Extraterrestre", emoji: "👽", bgClass: "bg-lime-100" },
+      { id: "robot", name: "Robot", emoji: "🤖", bgClass: "bg-sky-100" },
+      { id: "ovni", name: "Platillo volante", emoji: "🛸", bgClass: "bg-cyan-100" },
+    ],
+  },
+  bichitos: {
+    emoji: "🦋",
+    title: "Bichitos",
+    gradient: "from-lime-400 to-emerald-600",
+    items: [
+      { id: "mariposa", name: "Mariposa", emoji: "🦋", bgClass: "bg-sky-100" },
+      { id: "abeja", name: "Abeja", emoji: "🐝", bgClass: "bg-yellow-100" },
+      { id: "mariquita", name: "Mariquita", emoji: "🐞", bgClass: "bg-red-100" },
+      { id: "caracol", name: "Caracol", emoji: "🐌", bgClass: "bg-amber-100" },
+      { id: "oruga", name: "Oruga", emoji: "🐛", bgClass: "bg-lime-100" },
+      { id: "flor", name: "Flor", emoji: "🌻", bgClass: "bg-yellow-100" },
+      { id: "seta", name: "Seta", emoji: "🍄", bgClass: "bg-rose-100" },
+      { id: "trebol", name: "Trébol", emoji: "🍀", bgClass: "bg-emerald-100" },
+    ],
+  },
+  fiesta: {
+    emoji: "🎈",
+    title: "Fiesta",
+    gradient: "from-fuchsia-400 to-pink-600",
+    items: [
+      { id: "globo", name: "Globo", emoji: "🎈", bgClass: "bg-rose-100" },
+      { id: "regalo", name: "Regalo", emoji: "🎁", bgClass: "bg-amber-100" },
+      { id: "tarta", name: "Tarta", emoji: "🎂", bgClass: "bg-pink-100" },
+      { id: "helado", name: "Helado", emoji: "🍦", bgClass: "bg-sky-100" },
+      { id: "pelota", name: "Pelota", emoji: "⚽", bgClass: "bg-emerald-100" },
+      { id: "guitarra", name: "Guitarra", emoji: "🎸", bgClass: "bg-orange-100" },
+      { id: "corona", name: "Corona", emoji: "👑", bgClass: "bg-yellow-100" },
+      { id: "arcoiris", name: "Arcoíris", emoji: "🌈", bgClass: "bg-purple-100" },
+    ],
+  },
+  comida: {
+    emoji: "🍕",
+    title: "Rico",
+    gradient: "from-orange-400 to-red-500",
+    items: [
+      { id: "pizza", name: "Pizza", emoji: "🍕", bgClass: "bg-amber-100" },
+      { id: "donut", name: "Donut", emoji: "🍩", bgClass: "bg-pink-100" },
+      { id: "galleta", name: "Galleta", emoji: "🍪", bgClass: "bg-orange-100" },
+      { id: "queso", name: "Queso", emoji: "🧀", bgClass: "bg-yellow-100" },
+      { id: "pan", name: "Croissant", emoji: "🥐", bgClass: "bg-amber-100" },
+      { id: "palomitas", name: "Palomitas", emoji: "🍿", bgClass: "bg-rose-100" },
+      { id: "hamburguesa", name: "Hamburguesa", emoji: "🍔", bgClass: "bg-orange-100" },
+      { id: "cupcake", name: "Magdalena", emoji: "🧁", bgClass: "bg-purple-100" },
+    ],
+  },
+};
+
+const MEMORY_POOL_ORDER = Object.keys(MEMORY_POOLS);
+
+function memoryGridForPairs(pairs: number): string {
+  if (pairs <= 2) return "grid-cols-2 grid-rows-2 max-w-xl";
+  if (pairs === 3) return "grid-cols-2 sm:grid-cols-3 grid-rows-3 sm:grid-rows-2 max-w-3xl";
+  if (pairs === 4) return "grid-cols-2 sm:grid-cols-4 grid-rows-4 sm:grid-rows-2 max-w-4xl";
+  if (pairs === 5) return "grid-cols-2 sm:grid-cols-5 grid-rows-5 sm:grid-rows-2 max-w-5xl";
+  if (pairs === 6) return "grid-cols-3 sm:grid-cols-4 grid-rows-4 sm:grid-rows-3 max-w-4xl";
+  if (pairs === 7) return "grid-cols-4 sm:grid-cols-7 grid-rows-4 sm:grid-rows-2 max-w-6xl";
+  return "grid-cols-4 grid-rows-4 max-w-4xl";
+}
+
+export const MEMORY_LEVELS: MemoryLevelConfig[] = Array.from({ length: 50 }, (_, idx) => {
+  const level = idx + 1;
+  const pairs =
+    level <= 2 ? 2 :
+    level <= 7 ? 3 :
+    level <= 15 ? 4 :
+    level <= 25 ? 5 :
+    level <= 36 ? 6 :
+    level <= 44 ? 7 : 8;
+
+  const isMilestone = level % 10 === 0;
+  const poolKey = MEMORY_POOL_ORDER[idx % MEMORY_POOL_ORDER.length];
+  const pool = MEMORY_POOLS[poolKey];
+
+  let items: MemoryItem[];
+  if (isMilestone) {
+    // Niveles 10, 20, 30, 40, 50: mezclas especiales de mundos
+    const mixed: MemoryItem[] = [];
+    for (let k = 0; k < pairs; k++) {
+      const pKey = MEMORY_POOL_ORDER[(idx + k) % MEMORY_POOL_ORDER.length];
+      const pItems = MEMORY_POOLS[pKey].items;
+      mixed.push(pItems[(Math.floor(idx / 10) + k) % pItems.length]);
+    }
+    items = mixed;
+  } else {
+    const offset = Math.floor(idx / MEMORY_POOL_ORDER.length) * 2;
+    items = Array.from({ length: pairs }, (_, k) => pool.items[(offset + k) % pool.items.length]);
+  }
+
+  const starsReward = pairs <= 3 ? 2 : pairs <= 5 ? 3 : pairs <= 7 ? 4 : 5;
+  const stageNum = Math.floor(idx / MEMORY_POOL_ORDER.length) + 1;
+
+  return {
+    level,
+    emoji: isMilestone ? "👑" : pool.emoji,
+    title: isMilestone
+      ? `Súper Mix ${level / 10}`
+      : stageNum > 1
+        ? `${pool.title} ${stageNum}`
+        : pool.title,
+    objective: `Encuentra ${pairs} parejas`,
+    pairs,
+    starsReward,
+    cardBackGradient: isMilestone
+      ? "from-fuchsia-500 via-purple-600 to-indigo-600"
+      : pool.gradient,
+    gridClass: memoryGridForPairs(pairs),
+    items,
+  };
+});
+
+/* ============================================================================
+ * 2. BURBUJAS — 50 NIVELES PROGRESIVOS (1-3 → 1-20, 3 → 8 colores, 4 → 9 burbujas)
+ * ========================================================================== */
+
+export type BubbleMode = "colors" | "numbers" | "mixed";
+
+export interface BubbleLevelConfig extends LevelMeta {
+  mode: BubbleMode;
+  maxNumber: number;
+  colorCount: number;
+  bubbleCount: number;
+  goalPops: number;
+  speedBase: number;
+  starsReward: number;
+}
+
+const BUBBLE_MODE_CYCLE: BubbleMode[] = ["colors", "numbers", "mixed"];
+
+export const BUBBLE_LEVELS: BubbleLevelConfig[] = Array.from({ length: 50 }, (_, idx) => {
+  const level = idx + 1;
+  const mode: BubbleMode =
+    level === 1 ? "colors" :
+    level === 2 ? "numbers" :
+    level % 10 === 0 ? "mixed" :
+    BUBBLE_MODE_CYCLE[idx % BUBBLE_MODE_CYCLE.length];
+
+  const maxNumber =
+    level <= 4 ? 3 :
+    level <= 10 ? 5 :
+    level <= 16 ? 7 :
+    level <= 26 ? 10 :
+    level <= 34 ? 12 :
+    level <= 42 ? 15 : 20;
+
+  const colorCount =
+    level <= 3 ? 3 :
+    level <= 8 ? 5 :
+    level <= 18 ? 6 : 7;
+
+  const bubbleCount =
+    level <= 4 ? 4 :
+    level <= 12 ? 5 :
+    level <= 22 ? 6 :
+    level <= 34 ? 7 :
+    level <= 44 ? 8 : 9;
+
+  const goalPops =
+    level <= 5 ? 4 :
+    level <= 14 ? 5 :
+    level <= 24 ? 6 :
+    level <= 34 ? 7 :
+    level <= 44 ? 8 : 10;
+
+  const speedBase = Math.min(46, 16 + Math.floor(level * 0.6));
+  const starsReward = level <= 10 ? 2 : level <= 25 ? 3 : level <= 40 ? 4 : 5;
+
+  const isMilestone = level % 10 === 0;
+  const emoji = isMilestone
+    ? "👑"
+    : mode === "colors"
+      ? ["🔴", "🌈", "🎨", "🟣", "💖"][idx % 5]
+      : mode === "numbers"
+        ? ["1️⃣", "🖐️", "🔢", "🚀", "🌟"][idx % 5]
+        : ["✨", "🫧", "🎉", "💫", "🎯"][idx % 5];
+
+  const title = isMilestone
+    ? `Fiesta ${level / 10}`
+    : mode === "colors"
+      ? `${colorCount} Colores`
+      : mode === "numbers"
+        ? `1 al ${maxNumber}`
+        : `Mix 1-${maxNumber}`;
+
+  const objective =
+    mode === "colors"
+      ? `Explota ${goalPops} colores`
+      : mode === "numbers"
+        ? `Explota ${goalPops} números`
+        : `Explota ${goalPops} burbujas`;
+
+  return {
+    level,
+    emoji,
+    title,
+    objective,
+    mode,
+    maxNumber,
+    colorCount,
+    bubbleCount,
+    goalPops,
+    speedBase,
+    starsReward,
+  };
+});
+
+/* ============================================================================
+ * 3. PIZARRA MÁGICA — 50 RETOS CREATIVOS CON 20 PLANTILLAS SVG
+ * ========================================================================== */
+
+export interface PizarraLevelConfig extends LevelMeta {
+  guide: GuideKind;
+  requiredColorId?: string;
+  minColors: number;
+  requireRainbow?: boolean;
+  minStrokes: number;
+  starsReward: number;
+}
+
+const PIZARRA_TEMPLATES: Array<{
+  guide: GuideKind;
+  emoji: string;
+  title: string;
+  favColor: string;
+  favColorName: string;
+}> = [
+  { guide: "sol", emoji: "☀️", title: "Sol", favColor: "amarillo", favColorName: "amarillo" },
+  { guide: "corazon", emoji: "❤️", title: "Corazón", favColor: "rojo", favColorName: "rojo" },
+  { guide: "nube", emoji: "☁️", title: "Nube", favColor: "azul", favColorName: "azul" },
+  { guide: "arbol", emoji: "🌳", title: "Árbol", favColor: "verde", favColorName: "verde" },
+  { guide: "flor", emoji: "🌸", title: "Flor", favColor: "rosa", favColorName: "rosa" },
+  { guide: "estrella", emoji: "⭐", title: "Estrella", favColor: "amarillo", favColorName: "amarillo" },
+  { guide: "pez", emoji: "🐠", title: "Pez", favColor: "naranja", favColorName: "naranja" },
+  { guide: "casa", emoji: "🏠", title: "Casita", favColor: "rojo", favColorName: "rojo" },
+  { guide: "helado", emoji: "🍦", title: "Helado", favColor: "rosa", favColorName: "rosa" },
+  { guide: "barco", emoji: "⛵", title: "Barco", favColor: "azul", favColorName: "azul" },
+  { guide: "mariposa", emoji: "🦋", title: "Mariposa", favColor: "morado", favColorName: "morado" },
+  { guide: "coche", emoji: "🚗", title: "Coche", favColor: "rojo", favColorName: "rojo" },
+  { guide: "corona", emoji: "👑", title: "Corona", favColor: "amarillo", favColorName: "amarillo" },
+  { guide: "globo", emoji: "🎈", title: "Globo", favColor: "naranja", favColorName: "naranja" },
+  { guide: "dino", emoji: "🦕", title: "Dinosaurio", favColor: "verde", favColorName: "verde" },
+  { guide: "tren", emoji: "🚂", title: "Tren", favColor: "azul", favColorName: "azul" },
+  { guide: "cohete", emoji: "🚀", title: "Cohete", favColor: "rojo", favColorName: "rojo" },
+  { guide: "robot", emoji: "🤖", title: "Robot", favColor: "azul", favColorName: "azul" },
+  { guide: "castillo", emoji: "🏰", title: "Castillo", favColor: "morado", favColorName: "morado" },
+  { guide: "arcoiris", emoji: "🌈", title: "Arcoíris", favColor: "rojo", favColorName: "rojo" },
+];
+
+export const PIZARRA_LEVELS: PizarraLevelConfig[] = Array.from({ length: 50 }, (_, idx) => {
+  const level = idx + 1;
+  const tpl = PIZARRA_TEMPLATES[idx % PIZARRA_TEMPLATES.length];
+  const world = Math.floor(idx / 10) + 1; // 1..5
+
+  const minColors =
+    level <= 4 ? 1 :
+    level <= 12 ? 2 :
+    level <= 22 ? 3 :
+    level <= 34 ? 4 :
+    level <= 44 ? 5 : 6;
+
+  const requireRainbow =
+    level === 10 ||
+    level === 15 ||
+    level === 20 ||
+    (level >= 24 && level % 2 === 0) ||
+    level >= 41;
+
+  const requiredColorId =
+    level <= 18 || level % 3 === 1 ? tpl.favColor : undefined;
+
+  const minStrokes = Math.min(9, 2 + Math.floor(level / 6));
+  const starsReward = world <= 1 ? 2 : world <= 2 ? 3 : world <= 4 ? 4 : 5;
+
+  let objective: string;
+  if (minColors === 1 && requiredColorId) {
+    objective = `Pinta con ${tpl.favColorName}`;
+  } else if (requireRainbow && requiredColorId) {
+    objective = `Usa ${tpl.favColorName}, ${minColors} colores y 🌈`;
+  } else if (requireRainbow) {
+    objective = `Usa ${minColors} colores + Arcoíris 🌈`;
+  } else if (requiredColorId) {
+    objective = `Usa ${tpl.favColorName} y ${minColors} colores`;
+  } else {
+    objective = `Pinta con ${minColors} colores`;
+  }
+
+  return {
+    level,
+    emoji: level % 10 === 0 ? "👑" : tpl.emoji,
+    title: world > 2 ? `${tpl.title} ${world}` : tpl.title,
+    objective,
+    guide: tpl.guide,
+    requiredColorId,
+    minColors,
+    requireRainbow,
+    minStrokes,
+    starsReward,
+  };
+});
+
+/* ============================================================================
+ * 4. XILÓFONO — 50 CANCIONES PROGRESIVAS (4 notas → 24 notas)
+ * ========================================================================== */
+
+export interface SongLevelConfig extends LevelMeta {
+  notes: number[];
+  starsReward: number;
+}
+
+const BASE_SONGS: Array<{ emoji: string; title: string; notes: number[] }> = [
+  // Mundo 1 (1-10): 4 a 8 notas
+  { emoji: "🐣", title: "Pasitos", notes: [0, 1, 2, 3] },
+  { emoji: "🐞", title: "Bajada", notes: [3, 2, 1, 0] },
+  { emoji: "🦋", title: "Sube y Baja", notes: [0, 1, 2, 1, 0] },
+  { emoji: "🐸", title: "Saltitos", notes: [0, 2, 4, 2, 0] },
+  { emoji: "☀️", title: "Buenos Días", notes: [0, 1, 2, 3, 2, 1] },
+  { emoji: "🌧️", title: "Gotitas", notes: [4, 2, 4, 4, 2, 5, 4] },
+  { emoji: "🔔", title: "Campanero", notes: [0, 1, 2, 0, 0, 1, 2, 0] },
+  { emoji: "🐥", title: "Pío Pío", notes: [2, 2, 3, 4, 4, 3, 2, 1] },
+  { emoji: "🚂", title: "Chú Chú", notes: [0, 0, 2, 2, 4, 4, 2, 0] },
+  { emoji: "🌈", title: "Escala Arcoíris", notes: [0, 1, 2, 3, 4, 5, 6, 7] },
+
+  // Mundo 2 (11-20): 9 a 12 notas
+  { emoji: "🐑", title: "Corderito", notes: [2, 1, 0, 1, 2, 2, 2, 1, 1, 1] },
+  { emoji: "🦆", title: "Patito", notes: [0, 1, 2, 3, 4, 4, 5, 5, 4] },
+  { emoji: "🌻", title: "Primavera", notes: [2, 3, 4, 4, 3, 2, 1, 0, 1, 2] },
+  { emoji: "🐶", title: "Perrito Feliz", notes: [0, 2, 1, 3, 2, 4, 3, 2, 1, 0] },
+  { emoji: "🎈", title: "Globo Alto", notes: [0, 2, 4, 5, 7, 5, 4, 2, 0, 4] },
+  { emoji: "🌟", title: "Brilla Brilla", notes: [0, 0, 4, 4, 5, 5, 4, 3, 3, 2] },
+  { emoji: "🚗", title: "De Paseo", notes: [0, 1, 2, 0, 2, 3, 4, 2, 3, 4, 0] },
+  { emoji: "🍓", title: "Dulce Ritmo", notes: [4, 4, 5, 4, 2, 0, 4, 4, 5, 4, 2] },
+  { emoji: "🐠", title: "Olas del Mar", notes: [0, 1, 2, 3, 4, 5, 4, 3, 2, 1, 0] },
+  { emoji: "🎂", title: "Cumpleaños", notes: [0, 0, 1, 0, 3, 2, 0, 0, 1, 0, 4, 3] },
+
+  // Mundo 3 (21-30): 12 a 15 notas
+  { emoji: "⛵", title: "Rema Barquito", notes: [0, 0, 0, 1, 2, 2, 1, 2, 3, 4, 7, 7, 4] },
+  { emoji: "🦕", title: "Baile Dino", notes: [0, 2, 4, 2, 0, 3, 5, 3, 0, 4, 5, 7, 4] },
+  { emoji: "🌙", title: "Nana Suave", notes: [2, 2, 4, 2, 2, 4, 2, 4, 7, 6, 5, 5, 4] },
+  { emoji: "⭐", title: "Estrellita", notes: [0, 0, 4, 4, 5, 5, 4, 3, 3, 2, 2, 1, 1, 0] },
+  { emoji: "🎪", title: "Circo Alegre", notes: [4, 5, 4, 3, 2, 3, 4, 1, 2, 3, 2, 3, 4, 0] },
+  { emoji: "🚀", title: "Despegue", notes: [0, 1, 2, 3, 4, 5, 6, 7, 7, 6, 5, 4, 3, 2] },
+  { emoji: "🦁", title: "Rey León", notes: [0, 2, 4, 5, 4, 2, 0, 2, 4, 5, 7, 5, 4, 2] },
+  { emoji: "🐝", title: "Abejita", notes: [4, 2, 2, 3, 1, 1, 0, 1, 2, 3, 4, 4, 4, 2] },
+  { emoji: "🎨", title: "Colores Vivos", notes: [0, 1, 2, 4, 5, 4, 2, 3, 4, 5, 7, 5, 4, 2, 0] },
+  { emoji: "🎵", title: "Oda Alegría", notes: [2, 2, 3, 4, 4, 3, 2, 1, 0, 0, 1, 2, 2, 1, 1] },
+
+  // Mundo 4 (31-40): 15 a 18 notas
+  { emoji: "🔔", title: "Campanero Pro", notes: [0, 1, 2, 0, 0, 1, 2, 0, 2, 3, 4, 2, 3, 4, 4, 5] },
+  { emoji: "🐑", title: "Corderito Pro", notes: [2, 1, 0, 1, 2, 2, 2, 1, 1, 1, 2, 4, 4, 2, 1, 0] },
+  { emoji: "🌈", title: "Doble Arcoíris", notes: [0, 1, 2, 3, 4, 5, 6, 7, 7, 6, 5, 4, 3, 2, 1, 0] },
+  { emoji: "🦊", title: "Zorrito Saltarín", notes: [0, 2, 4, 7, 5, 4, 2, 0, 1, 3, 5, 7, 6, 4, 2, 0] },
+  { emoji: "🛸", title: "Galaxia", notes: [7, 5, 4, 2, 0, 2, 4, 5, 7, 6, 5, 4, 3, 2, 1, 0] },
+  { emoji: "🎉", title: "Fiesta Mayor", notes: [0, 0, 4, 4, 5, 5, 4, 3, 3, 2, 2, 1, 1, 0, 4, 4, 0] },
+  { emoji: "🐬", title: "Delfín Bailón", notes: [2, 4, 5, 7, 5, 4, 2, 3, 5, 6, 7, 5, 4, 3, 2, 1, 0] },
+  { emoji: "🏰", title: "Castillo Real", notes: [0, 4, 2, 5, 4, 7, 5, 4, 3, 5, 4, 2, 1, 3, 2, 1, 0] },
+  { emoji: "🦖", title: "Marcha Dino", notes: [0, 0, 2, 4, 4, 2, 0, 3, 3, 5, 7, 5, 3, 4, 2, 1, 0, 0] },
+  { emoji: "🏆", title: "Concierto 4", notes: [2, 2, 3, 4, 4, 3, 2, 1, 0, 0, 1, 2, 1, 0, 0, 2, 4, 7] },
+
+  // Mundo 5 (41-50): 18 a 24 notas — Gran Maestro Musical
+  { emoji: "⭐", title: "Estrellita Pro", notes: [0, 0, 4, 4, 5, 5, 4, 3, 3, 2, 2, 1, 1, 0, 4, 4, 3, 3, 2] },
+  { emoji: "🎂", title: "Cumple Completo", notes: [0, 0, 1, 0, 3, 2, 0, 0, 1, 0, 4, 3, 0, 0, 7, 5, 3, 2, 1] },
+  { emoji: "⛵", title: "Gran Travesía", notes: [0, 0, 0, 1, 2, 2, 1, 2, 3, 4, 7, 7, 7, 4, 4, 4, 2, 2, 0, 0] },
+  { emoji: "🦋", title: "Vals Mariposa", notes: [0, 2, 4, 5, 4, 2, 1, 3, 5, 6, 5, 3, 2, 4, 6, 7, 5, 4, 2, 0] },
+  { emoji: "🚀", title: "Viaje Lunar", notes: [0, 1, 2, 4, 5, 7, 5, 4, 2, 3, 4, 5, 6, 7, 6, 5, 4, 3, 2, 1, 0] },
+  { emoji: "🌈", title: "Sinfonía Color", notes: [0, 2, 1, 3, 2, 4, 3, 5, 4, 6, 5, 7, 6, 4, 5, 3, 4, 2, 3, 1, 0] },
+  { emoji: "🦁", title: "Selva Musical", notes: [4, 4, 5, 7, 5, 4, 2, 0, 2, 4, 5, 4, 2, 1, 2, 3, 4, 5, 4, 2, 1, 0] },
+  { emoji: "🤖", title: "Baile Robot", notes: [0, 4, 0, 4, 2, 5, 2, 5, 4, 7, 4, 7, 6, 5, 4, 3, 2, 1, 0, 2, 4, 7] },
+  { emoji: "🎶", title: "Oda Completa", notes: [2, 2, 3, 4, 4, 3, 2, 1, 0, 0, 1, 2, 2, 1, 1, 2, 2, 3, 4, 4, 3, 2, 0] },
+  { emoji: "👑", title: "Gran Final", notes: [0, 1, 2, 3, 4, 5, 6, 7, 7, 5, 4, 2, 0, 2, 4, 5, 7, 6, 5, 4, 3, 2, 1, 0] },
+];
+
+export const SONG_LEVELS: SongLevelConfig[] = BASE_SONGS.map((song, idx) => {
+  const level = idx + 1;
+  const world = Math.floor(idx / 10) + 1;
+  return {
+    level,
+    emoji: song.emoji,
+    title: song.title,
+    objective: `Toca ${song.notes.length} notas`,
+    notes: song.notes,
+    starsReward: world <= 1 ? 2 : world <= 2 ? 3 : world <= 4 ? 4 : 5,
+  };
+});
+
+/* ============================================================================
+ * 5. ¿CUÁL ES DIFERENTE? — 50 NIVELES PROGRESIVOS (3 cartas → 12 cartas)
+ * ========================================================================== */
+
+export interface RoundTemplate {
+  sameEmoji: string;
+  sameName: string;
+  oddEmoji: string;
+  oddName: string;
+  bgClass: string;
+}
+
+export interface IntrusoLevelConfig extends LevelMeta {
+  cardCount: number;
+  goalRounds: number;
+  starsReward: number;
+  gridClass: string;
+  emojiSizeClass: string;
+  templates: RoundTemplate[];
+}
+
+const INTRUSO_TIERS: Record<1 | 2 | 3 | 4 | 5, RoundTemplate[]> = {
+  1: [
+    { sameEmoji: "🍎", sameName: "manzanas", oddEmoji: "🍌", oddName: "plátano", bgClass: "bg-rose-100" },
+    { sameEmoji: "🦁", sameName: "leones", oddEmoji: "🐧", oddName: "pingüino", bgClass: "bg-amber-100" },
+    { sameEmoji: "🚗", sameName: "coches", oddEmoji: "🚀", oddName: "cohete", bgClass: "bg-sky-100" },
+    { sameEmoji: "⚽", sameName: "pelotas", oddEmoji: "🎈", oddName: "globo", bgClass: "bg-orange-100" },
+    { sameEmoji: "🐶", sameName: "perros", oddEmoji: "🐸", oddName: "rana", bgClass: "bg-lime-100" },
+    { sameEmoji: "🐱", sameName: "gatos", oddEmoji: "🐘", oddName: "elefante", bgClass: "bg-pink-100" },
+    { sameEmoji: "🌻", sameName: "flores", oddEmoji: "🍄", oddName: "seta", bgClass: "bg-yellow-100" },
+    { sameEmoji: "☀️", sameName: "soles", oddEmoji: "🌙", oddName: "luna", bgClass: "bg-amber-100" },
+  ],
+  2: [
+    { sameEmoji: "🚂", sameName: "trenes", oddEmoji: "✈️", oddName: "avión", bgClass: "bg-sky-100" },
+    { sameEmoji: "🚒", sameName: "camiones", oddEmoji: "⛵", oddName: "barco", bgClass: "bg-red-100" },
+    { sameEmoji: "🐟", sameName: "peces", oddEmoji: "🐙", oddName: "pulpo", bgClass: "bg-cyan-100" },
+    { sameEmoji: "🐳", sameName: "ballenas", oddEmoji: "🦀", oddName: "cangrejo", bgClass: "bg-blue-100" },
+    { sameEmoji: "🦕", sameName: "dinosaurios", oddEmoji: "🦖", oddName: "tiranosaurio", bgClass: "bg-emerald-100" },
+    { sameEmoji: "🍦", sameName: "helados", oddEmoji: "🍕", oddName: "pizza", bgClass: "bg-orange-100" },
+    { sameEmoji: "🍓", sameName: "fresas", oddEmoji: "🍉", oddName: "sandía", bgClass: "bg-pink-100" },
+    { sameEmoji: "🦋", sameName: "mariposas", oddEmoji: "🐝", oddName: "abeja", bgClass: "bg-sky-100" },
+  ],
+  3: [
+    { sameEmoji: "🍎", sameName: "manzanas", oddEmoji: "🍅", oddName: "tomate", bgClass: "bg-rose-100" },
+    { sameEmoji: "🍊", sameName: "naranjas", oddEmoji: "🍑", oddName: "melocotón", bgClass: "bg-orange-100" },
+    { sameEmoji: "🍋", sameName: "limones", oddEmoji: "🍌", oddName: "plátano", bgClass: "bg-yellow-100" },
+    { sameEmoji: "🍏", sameName: "manzanas verdes", oddEmoji: "🍐", oddName: "pera", bgClass: "bg-lime-100" },
+    { sameEmoji: "🍇", sameName: "uvas", oddEmoji: "🫐", oddName: "arándanos", bgClass: "bg-purple-100" },
+    { sameEmoji: "🐶", sameName: "perros", oddEmoji: "🦊", oddName: "zorro", bgClass: "bg-amber-100" },
+    { sameEmoji: "🐱", sameName: "gatos", oddEmoji: "🐯", oddName: "tigre", bgClass: "bg-orange-100" },
+    { sameEmoji: "🐻", sameName: "osos", oddEmoji: "🐨", oddName: "koala", bgClass: "bg-slate-100" },
+  ],
+  4: [
+    { sameEmoji: "🚗", sameName: "coches rojos", oddEmoji: "🚙", oddName: "coche azul", bgClass: "bg-sky-100" },
+    { sameEmoji: "🌕", sameName: "lunas llenas", oddEmoji: "🌙", oddName: "media luna", bgClass: "bg-indigo-100" },
+    { sameEmoji: "🍩", sameName: "donuts", oddEmoji: "🍪", oddName: "galleta", bgClass: "bg-amber-100" },
+    { sameEmoji: "🌸", sameName: "flores rosas", oddEmoji: "🌺", oddName: "flor roja", bgClass: "bg-pink-100" },
+    { sameEmoji: "😀", sameName: "caras felices", oddEmoji: "😜", oddName: "cara divertida", bgClass: "bg-yellow-100" },
+    { sameEmoji: "😎", sameName: "caras con gafas", oddEmoji: "🥳", oddName: "cara de fiesta", bgClass: "bg-sky-100" },
+    { sameEmoji: "😴", sameName: "caras dormidas", oddEmoji: "😮", oddName: "cara sorprendida", bgClass: "bg-purple-100" },
+    { sameEmoji: "🤖", sameName: "robots", oddEmoji: "👽", oddName: "extraterrestre", bgClass: "bg-emerald-100" },
+  ],
+  5: [
+    { sameEmoji: "🚗", sameName: "coches", oddEmoji: "🚕", oddName: "taxi", bgClass: "bg-amber-100" },
+    { sameEmoji: "⭐", sameName: "estrellas", oddEmoji: "🌟", oddName: "estrella brillante", bgClass: "bg-indigo-100" },
+    { sameEmoji: "🐶", sameName: "perros", oddEmoji: "🐩", oddName: "caniche", bgClass: "bg-pink-100" },
+    { sameEmoji: "🍎", sameName: "manzanas rojas", oddEmoji: "🍏", oddName: "manzana verde", bgClass: "bg-emerald-100" },
+    { sameEmoji: "😀", sameName: "sonrisas", oddEmoji: "😉", oddName: "guiño", bgClass: "bg-yellow-100" },
+    { sameEmoji: "🐻", sameName: "osos", oddEmoji: "🐻‍❄️", oddName: "oso polar", bgClass: "bg-sky-100" },
+    { sameEmoji: "🐸", sameName: "ranas", oddEmoji: "🐢", oddName: "tortuga", bgClass: "bg-lime-100" },
+    { sameEmoji: "🐥", sameName: "pollitos", oddEmoji: "🦆", oddName: "pato", bgClass: "bg-yellow-100" },
+  ],
+};
+
+function intrusoLayout(cardCount: number): { gridClass: string; emojiSizeClass: string } {
+  if (cardCount === 3) {
+    return { gridClass: "grid-cols-3 grid-rows-1 max-w-4xl max-h-[280px]", emojiSizeClass: "text-8xl sm:text-9xl" };
+  }
+  if (cardCount === 4) {
+    return { gridClass: "grid-cols-2 grid-rows-2 max-w-3xl", emojiSizeClass: "text-8xl sm:text-9xl" };
+  }
+  if (cardCount === 6) {
+    return { gridClass: "grid-cols-2 sm:grid-cols-3 grid-rows-3 sm:grid-rows-2 max-w-4xl", emojiSizeClass: "text-7xl sm:text-8xl" };
+  }
+  if (cardCount === 8) {
+    return { gridClass: "grid-cols-2 sm:grid-cols-4 grid-rows-4 sm:grid-rows-2 max-w-5xl", emojiSizeClass: "text-6xl sm:text-7xl" };
+  }
+  if (cardCount === 9) {
+    return { gridClass: "grid-cols-3 grid-rows-3 max-w-4xl", emojiSizeClass: "text-6xl sm:text-7xl" };
+  }
+  return { gridClass: "grid-cols-3 sm:grid-cols-4 grid-rows-4 sm:grid-rows-3 max-w-5xl", emojiSizeClass: "text-5xl sm:text-6xl" };
+}
+
+const INTRUSO_TITLES = [
+  "Fácil", "Animales", "Frutas", "Vehículos", "Océano",
+  "Dinos", "Parque", "Colores", "Caritas", "Detective",
+];
+
+export const INTRUSO_LEVELS: IntrusoLevelConfig[] = Array.from({ length: 50 }, (_, idx) => {
+  const level = idx + 1;
+  const tier = Math.min(5, Math.floor(idx / 10) + 1) as 1 | 2 | 3 | 4 | 5;
+  const cardCount =
+    level <= 3 ? 3 :
+    level <= 12 ? 4 :
+    level <= 26 ? 6 :
+    level <= 36 ? 8 :
+    level <= 44 ? 9 : 12;
+
+  const goalRounds =
+    level <= 4 ? 3 :
+    level <= 14 ? 4 :
+    level <= 26 ? 5 :
+    level <= 38 ? 6 :
+    level <= 46 ? 7 : 8;
+
+  const pool = INTRUSO_TIERS[tier];
+  const offset = (idx * 2) % pool.length;
+  const templates = Array.from({ length: 5 }, (_, k) => pool[(offset + k) % pool.length]);
+  const layout = intrusoLayout(cardCount);
+  const starsReward = tier <= 1 ? 2 : tier <= 2 ? 3 : tier <= 4 ? 4 : 5;
+  const isMilestone = level % 10 === 0;
+
+  return {
+    level,
+    emoji: isMilestone ? "👑" : templates[0].oddEmoji,
+    title: isMilestone ? `Detective ${level / 10}` : INTRUSO_TITLES[idx % INTRUSO_TITLES.length],
+    objective: `Encuentra ${goalRounds} diferentes (${cardCount} cartas)`,
+    cardCount,
+    goalRounds,
+    starsReward,
+    gridClass: layout.gridClass,
+    emojiSizeClass: layout.emojiSizeClass,
+    templates,
+  };
+});
+
+/* ============================================================================
+ * 6. ¡VAMOS A CONTAR! — 50 NIVELES PROGRESIVOS (1-3 → 1-15 + Conteo Selectivo)
+ * ========================================================================== */
+
+export interface CountingLevelConfig extends LevelMeta {
+  minCount: number;
+  maxCount: number;
+  choiceCount: number;
+  goalRounds: number;
+  distractors: number;
+  starsReward: number;
+}
+
+const COUNTING_EMOJIS = ["🐥", "🦋", "🍓", "🐢", "🐠", "🚗", "🦕", "🐶", "🍎", "🚀"];
+
+export const COUNTING_LEVELS: CountingLevelConfig[] = Array.from({ length: 50 }, (_, idx) => {
+  const level = idx + 1;
+  const world = Math.floor(idx / 10) + 1;
+  const isMilestone = level % 10 === 0;
+
+  // Rango numérico progresivo (1-3 hasta 6-15)
+  let minCount = 1;
+  let maxCount = 3;
+  let distractors = 0;
+
+  if (level <= 4) {
+    minCount = 1; maxCount = 3;
+  } else if (level <= 8) {
+    minCount = 1; maxCount = 4;
+  } else if (level <= 12) {
+    minCount = 2; maxCount = 5;
+  } else if (level <= 16) {
+    minCount = 2; maxCount = 6;
+  } else if (level <= 20) {
+    minCount = 3; maxCount = 7;
+  } else if (level <= 24) {
+    minCount = 4; maxCount = 8;
+  } else if (level <= 28) {
+    minCount = 4; maxCount = 9;
+  } else if (level <= 32) {
+    minCount = 5; maxCount = 10;
+  } else if (level <= 38) {
+    // Mundo 4: Conteo selectivo (2 tipos mezclados!)
+    minCount = 2; maxCount = 7; distractors = 3;
+  } else if (level <= 44) {
+    // Conteo más alto hasta 12 (alternando selectivo)
+    if (level % 2 === 0) {
+      minCount = 3; maxCount = 8; distractors = 4;
+    } else {
+      minCount = 7; maxCount = 12; distractors = 0;
+    }
+  } else {
+    // Mundo 5 final (45-50): hasta 15 o selectivo experto
+    if (level % 2 === 0) {
+      minCount = 4; maxCount = 9; distractors = 5;
+    } else {
+      minCount = 8; maxCount = 15; distractors = 0;
+    }
+  }
+
+  const choiceCount = level <= 3 ? 2 : level <= 22 ? 3 : 4;
+  const goalRounds =
+    level <= 5 ? 3 :
+    level <= 15 ? 4 :
+    level <= 30 ? 5 :
+    level <= 44 ? 6 : 7;
+
+  const starsReward = world <= 1 ? 2 : world <= 2 ? 3 : world <= 4 ? 4 : 5;
+  const emoji = isMilestone ? "👑" : COUNTING_EMOJIS[idx % COUNTING_EMOJIS.length];
+  const title = isMilestone
+    ? `Reto ${level / 10}`
+    : distractors > 0
+      ? `Filtro ${minCount}-${maxCount}`
+      : `${minCount} al ${maxCount}`;
+
+  const objective =
+    distractors > 0
+      ? `Cuenta solo el pedido (${goalRounds} retos)`
+      : `Cuenta del ${minCount} al ${maxCount} (${goalRounds} retos)`;
+
+  return {
+    level,
+    emoji,
+    title,
+    objective,
+    minCount,
+    maxCount,
+    choiceCount,
+    goalRounds,
+    distractors,
+    starsReward,
+  };
+});
+
+/* ============================================================================
+ * 7. MUÑECO DE NIEVE (BRAIN IT ON SNOWMAN) — 50 NIVELES DE FÍSICA CREATIVA
+ * ========================================================================== */
+
+export type SnowballRole = "base" | "body" | "head";
+
+export interface SnowballSpec {
+  role: SnowballRole;
+  x: number;
+  y: number;
+  radius: number;
+}
+
+export type PlatformKind = "snow" | "ice" | "wood" | "bouncy";
+
+export interface PlatformSpec {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** Ángulo en radianes (positivo inclina hacia abajo a la derecha) */
+  angle?: number;
+  kind?: PlatformKind;
+}
+
+export interface SeesawSpec {
+  x: number;
+  y: number;
+  w: number;
+  h?: number;
+}
+
+export interface HintPoint {
+  x: number;
+  y: number;
+}
+
+export interface NieveLevelConfig extends LevelMeta {
+  starsReward: number;
+  hintText: string;
+  hintStrokes: HintPoint[][];
+  snowballs: SnowballSpec[];
+  platforms: PlatformSpec[];
+  seesaws?: SeesawSpec[];
+}
+
+export const NIEVE_WORLD_W = 1000;
+export const NIEVE_WORLD_H = 600;
+
+function mirrorX(x: number): number {
+  return NIEVE_WORLD_W - x;
+}
+
+function mirrorLevelGeometry(
+  snowballs: SnowballSpec[],
+  platforms: PlatformSpec[],
+  seesaws: SeesawSpec[],
+  hintStrokes: HintPoint[][]
+): {
+  snowballs: SnowballSpec[];
+  platforms: PlatformSpec[];
+  seesaws: SeesawSpec[];
+  hintStrokes: HintPoint[][];
+} {
+  return {
+    snowballs: snowballs.map((s) => ({ ...s, x: mirrorX(s.x) })),
+    platforms: platforms.map((p) => ({
+      ...p,
+      x: mirrorX(p.x),
+      angle: p.angle ? -p.angle : 0,
+    })),
+    seesaws: seesaws.map((ss) => ({ ...ss, x: mirrorX(ss.x) })),
+    hintStrokes: hintStrokes.map((stroke) =>
+      stroke.map((pt) => ({ x: mirrorX(pt.x), y: pt.y }))
+    ),
+  };
+}
+
+const NIEVE_TITLES = [
+  "Puente de Hielo",
+  "Tobogán Azul",
+  "Empujón Mágico",
+  "Cuna de Nieve",
+  "Balancín Feliz",
+  "Salto Elástico",
+  "Escalera Helada",
+  "Sobre el Muro",
+  "Doble Colina",
+  "Gran Parque",
+];
+
+const NIEVE_EMOJIS = ["🌉", "🛷", "❄️", "🧺", "⚖️", "🦘", "🪜", "🧱", "⛰️", "⛄"];
+
+export const NIEVE_LEVELS: NieveLevelConfig[] = Array.from({ length: 50 }, (_, idx) => {
+  const level = idx + 1;
+  const world = Math.floor(idx / 10) + 1; // 1..5
+  const archetype = idx % 10;
+  const isThreeBalls = level >= 21;
+  const isMilestone = level % 10 === 0;
+  const shouldMirror = world % 2 === 0 && archetype !== 3 && archetype !== 8;
+  const gapBoost = Math.min(45, (world - 1) * 11);
+
+  let snowballs: SnowballSpec[] = [];
+  let platforms: PlatformSpec[] = [];
+  let seesaws: SeesawSpec[] = [];
+  let hintStrokes: HintPoint[][] = [];
+  let hintText = "Dibuja una rampa de hielo para unir las bolas de nieve";
+
+  switch (archetype) {
+    case 0: {
+      // Puente de Hielo: izquierda inclinada hacia derecha, hueco en medio
+      const leftW = 250 - gapBoost * 0.4;
+      const rightW = 260 - gapBoost * 0.3;
+      platforms = [
+        { x: 185, y: 300, w: leftW, h: 28, angle: 0.16, kind: "snow" },
+        { x: 800, y: 395, w: rightW, h: 28, angle: 0, kind: "snow" },
+        { x: 930, y: 335, w: 26, h: 145, kind: "wood" },
+      ];
+      snowballs = isThreeBalls
+        ? [
+            { role: "head", x: 125, y: 230, radius: 25 },
+            { role: "body", x: 235, y: 250, radius: 31 },
+            { role: "base", x: 815, y: 335, radius: 38 },
+          ]
+        : [
+            { role: "head", x: 155, y: 235, radius: 26 },
+            { role: "base", x: 815, y: 335, radius: 38 },
+          ];
+      hintStrokes = [[{ x: 265, y: 294 }, { x: 705, y: 372 }]];
+      hintText = "Dibuja un puente entre las dos montañas";
+      break;
+    }
+
+    case 1: {
+      // Tobogán Azul: repisa alta a cuenco inferior
+      platforms = [
+        { x: 195, y: 205, w: 225, h: 26, angle: 0.14, kind: "ice" },
+        { x: 715, y: 495, w: 380, h: 28, kind: "snow" },
+        { x: 905, y: 430, w: 26, h: 155, kind: "wood" },
+        { x: 525, y: 472, w: 22, h: 68, kind: "wood" },
+      ];
+      if (world >= 4) {
+        platforms.push({ x: 485, y: 290, w: 90, h: 24, angle: -0.22, kind: "wood" });
+      }
+      snowballs = isThreeBalls
+        ? [
+            { role: "head", x: 140, y: 142, radius: 25 },
+            { role: "body", x: 635, y: 440, radius: 31 },
+            { role: "base", x: 795, y: 432, radius: 38 },
+          ]
+        : [
+            { role: "head", x: 165, y: 145, radius: 26 },
+            { role: "base", x: 775, y: 432, radius: 38 },
+          ];
+      hintStrokes = [[{ x: 265, y: 196 }, { x: 555, y: 422 }]];
+      hintText = "Dibuja un tobogán para que baje rodando";
+      break;
+    }
+
+    case 2: {
+      // Empujón Mágico: pista de hielo larga; deja caer un bloque para empujar la bola
+      platforms = [
+        { x: 500, y: 475, w: 820, h: 30, kind: "ice" },
+        { x: 95, y: 395, w: 26, h: 175, kind: "wood" },
+        { x: 905, y: 395, w: 26, h: 175, kind: "wood" },
+      ];
+      if (world >= 3) {
+        platforms.push({ x: 500, y: 454, w: 56, h: 12, kind: "snow" });
+      }
+      snowballs = isThreeBalls
+        ? [
+            { role: "head", x: 255, y: 422, radius: 25 },
+            { role: "body", x: 500, y: 400, radius: 31 },
+            { role: "base", x: 765, y: 410, radius: 38 },
+          ]
+        : [
+            { role: "head", x: 260, y: 422, radius: 26 },
+            { role: "base", x: 760, y: 410, radius: 38 },
+          ];
+      hintStrokes = [
+        [
+          { x: 175, y: 270 },
+          { x: 225, y: 350 },
+        ],
+      ];
+      hintText = "Dibuja un bloque de hielo detrás de la bola para empujarla";
+      break;
+    }
+
+    case 3: {
+      // Cuna de Nieve: dos colinas enfrentadas sobre dos bases con un hueco central
+      const hillY = 235 - (world - 1) * 7;
+      platforms = [
+        { x: 195, y: hillY, w: 225, h: 26, angle: 0.22, kind: "snow" },
+        { x: 805, y: hillY, w: 225, h: 26, angle: -0.22, kind: "snow" },
+        { x: 82, y: hillY - 60, w: 24, h: 120, kind: "wood" },
+        { x: 918, y: hillY - 60, w: 24, h: 120, kind: "wood" },
+        { x: 255, y: 495, w: 190, h: 26, kind: "snow" },
+        { x: 745, y: 495, w: 190, h: 26, kind: "snow" },
+      ];
+      snowballs = isThreeBalls
+        ? [
+            { role: "head", x: 170, y: hillY - 62, radius: 25 },
+            { role: "body", x: 500, y: 175, radius: 31 },
+            { role: "base", x: 830, y: hillY - 72, radius: 38 },
+          ]
+        : [
+            { role: "head", x: 170, y: hillY - 62, radius: 26 },
+            { role: "base", x: 830, y: hillY - 72, radius: 38 },
+          ];
+      hintStrokes = [
+        [
+          { x: 310, y: 465 },
+          { x: 430, y: 495 },
+          { x: 570, y: 495 },
+          { x: 690, y: 465 },
+        ],
+      ];
+      hintText = "Dibuja un puente cuna abajo para atrapar las bolas";
+      break;
+    }
+
+    case 4: {
+      // Balancín Feliz: bola a la izquierda del balancín; deja caer un peso a la derecha
+      platforms = [
+        { x: 275, y: 425, w: 54, h: 22, kind: "wood" },
+        { x: 235, y: 365, w: 22, h: 95, kind: "wood" },
+        { x: 770, y: 465, w: 300, h: 28, kind: "snow" },
+        { x: 915, y: 400, w: 26, h: 155, kind: "wood" },
+      ];
+      seesaws = [{ x: 420, y: 392, w: 310, h: 22 }];
+      snowballs = isThreeBalls
+        ? [
+            { role: "head", x: 325, y: 342, radius: 25 },
+            { role: "body", x: 710, y: 410, radius: 31 },
+            { role: "base", x: 825, y: 402, radius: 38 },
+          ]
+        : [
+            { role: "head", x: 325, y: 342, radius: 26 },
+            { role: "base", x: 795, y: 402, radius: 38 },
+          ];
+      hintStrokes = [
+        [
+          { x: 515, y: 215 },
+          { x: 565, y: 215 },
+          { x: 565, y: 260 },
+          { x: 515, y: 260 },
+        ],
+      ];
+      hintText = "Deja caer un peso a la derecha del balancín para inclinarlo";
+      break;
+    }
+
+    case 5: {
+      // Salto Elástico: rampa + cama elástica + muro central
+      platforms = [
+        { x: 185, y: 205, w: 230, h: 26, angle: 0.24, kind: "ice" },
+        { x: 410, y: 505, w: 170, h: 26, angle: 0.14, kind: "bouncy" },
+        { x: 565, y: 465, w: 26, h: 145 + world * 6, kind: "wood" },
+        { x: 785, y: 505, w: 290, h: 28, kind: "snow" },
+        { x: 928, y: 425, w: 26, h: 185, kind: "wood" },
+      ];
+      snowballs = isThreeBalls
+        ? [
+            { role: "head", x: 130, y: 130, radius: 25 },
+            { role: "body", x: 225, y: 162, radius: 31 },
+            { role: "base", x: 805, y: 445, radius: 38 },
+          ]
+        : [
+            { role: "head", x: 155, y: 138, radius: 26 },
+            { role: "base", x: 800, y: 445, radius: 38 },
+          ];
+      hintStrokes = [[{ x: 260, y: 212 }, { x: 600, y: 365 }]];
+      hintText = "Rebota en la cama elástica o dibuja un puente sobre el muro";
+      break;
+    }
+
+    case 6: {
+      // Escalera Helada: 3 niveles en cascada
+      platforms = [
+        { x: 175, y: 185, w: 195, h: 24, angle: 0.16, kind: "snow" },
+        { x: 495, y: 330, w: 205, h: 24, angle: 0.14, kind: "ice" },
+        { x: 810, y: 485, w: 250, h: 28, kind: "snow" },
+        { x: 932, y: 420, w: 26, h: 155, kind: "wood" },
+      ];
+      snowballs = isThreeBalls
+        ? [
+            { role: "head", x: 145, y: 125, radius: 25 },
+            { role: "body", x: 480, y: 275, radius: 31 },
+            { role: "base", x: 830, y: 422, radius: 38 },
+          ]
+        : [
+            { role: "head", x: 145, y: 125, radius: 26 },
+            { role: "base", x: 825, y: 422, radius: 38 },
+          ];
+      hintStrokes = [
+        [{ x: 245, y: 182 }, { x: 420, y: 300 }],
+        [{ x: 575, y: 326 }, { x: 710, y: 465 }],
+      ];
+      hintText = "Une los escalones con rampas de hielo";
+      break;
+    }
+
+    case 7: {
+      // Sobre el Muro: rampa alta + muro separador + rebote opcional
+      platforms = [
+        { x: 190, y: 255, w: 225, h: 26, angle: 0.18, kind: "snow" },
+        { x: 515, y: 455, w: 28, h: 165, kind: "wood" },
+        { x: 500, y: 535, w: 860, h: 28, kind: "snow" },
+        { x: 82, y: 450, w: 26, h: 190, kind: "wood" },
+        { x: 918, y: 450, w: 26, h: 190, kind: "wood" },
+      ];
+      if (world >= 3) {
+        platforms.push({ x: 365, y: 515, w: 135, h: 22, angle: 0.08, kind: "bouncy" });
+      }
+      snowballs = isThreeBalls
+        ? [
+            { role: "head", x: 155, y: 192, radius: 25 },
+            { role: "body", x: 670, y: 482, radius: 31 },
+            { role: "base", x: 815, y: 475, radius: 38 },
+          ]
+        : [
+            { role: "head", x: 155, y: 192, radius: 26 },
+            { role: "base", x: 770, y: 475, radius: 38 },
+          ];
+      hintStrokes = [[{ x: 265, y: 255 }, { x: 535, y: 356 }, { x: 645, y: 410 }]];
+      hintText = "Dibuja una rampa larga por encima de la pared";
+      break;
+    }
+
+    case 8: {
+      // Doble Colina: 2 colinas a los lados y plataforma central abajo
+      platforms = [
+        { x: 185, y: 235, w: 215, h: 26, angle: 0.2, kind: "snow" },
+        { x: 815, y: 235, w: 215, h: 26, angle: -0.2, kind: "snow" },
+        { x: 500, y: 500, w: 320, h: 28, kind: "snow" },
+        { x: 345, y: 465, w: 22, h: 90, kind: "wood" },
+        { x: 655, y: 465, w: 22, h: 90, kind: "wood" },
+      ];
+      snowballs = isThreeBalls
+        ? [
+            { role: "head", x: 165, y: 175, radius: 25 },
+            { role: "body", x: 835, y: 168, radius: 31 },
+            { role: "base", x: 500, y: 438, radius: 38 },
+          ]
+        : [
+            { role: "head", x: 165, y: 175, radius: 26 },
+            { role: "base", x: 500, y: 438, radius: 38 },
+          ];
+      hintStrokes = isThreeBalls
+        ? [
+            [{ x: 255, y: 235 }, { x: 375, y: 405 }],
+            [{ x: 745, y: 235 }, { x: 625, y: 405 }],
+          ]
+        : [[{ x: 255, y: 235 }, { x: 375, y: 405 }]];
+      hintText = "Guía las bolas desde las colinas hasta el centro";
+      break;
+    }
+
+    default: {
+      // Caso 9 — Gran Parque (Niveles 10, 20, 30, 40, 50)
+      platforms = [
+        { x: 175, y: 205, w: 200, h: 26, angle: 0.2, kind: "ice" },
+        { x: 825, y: 225, w: 200, h: 26, angle: -0.2, kind: "ice" },
+        { x: 500, y: 515, w: 380, h: 28, kind: "snow" },
+        { x: 315, y: 475, w: 24, h: 100, kind: "wood" },
+        { x: 685, y: 475, w: 24, h: 100, kind: "wood" },
+      ];
+      seesaws = [{ x: 500, y: 345, w: 260, h: 20 }];
+      snowballs = isThreeBalls
+        ? [
+            { role: "head", x: 150, y: 145, radius: 25 },
+            { role: "body", x: 850, y: 162, radius: 31 },
+            { role: "base", x: 500, y: 455, radius: 38 },
+          ]
+        : [
+            { role: "head", x: 150, y: 145, radius: 26 },
+            { role: "base", x: 500, y: 455, radius: 38 },
+          ];
+      hintStrokes = [
+        [{ x: 245, y: 205 }, { x: 420, y: 325 }],
+        [{ x: 755, y: 225 }, { x: 580, y: 325 }],
+      ];
+      hintText = "Dibuja rampas para reunir todo el muñeco abajo";
+      break;
+    }
+  }
+
+  if (shouldMirror) {
+    const mirrored = mirrorLevelGeometry(snowballs, platforms, seesaws, hintStrokes);
+    snowballs = mirrored.snowballs;
+    platforms = mirrored.platforms;
+    seesaws = mirrored.seesaws;
+    hintStrokes = mirrored.hintStrokes;
+  }
+
+  const starsReward = world <= 1 ? 2 : world <= 2 ? 3 : world <= 4 ? 4 : 5;
+  const ballCount = snowballs.length;
+
+  return {
+    level,
+    emoji: isMilestone ? "👑" : NIEVE_EMOJIS[archetype],
+    title: isMilestone
+      ? `Gran Muñeco ${world}`
+      : world > 1
+        ? `${NIEVE_TITLES[archetype]} ${world}`
+        : NIEVE_TITLES[archetype],
+    objective: `Une las ${ballCount} bolas de nieve`,
+    starsReward,
+    hintText,
+    hintStrokes,
+    snowballs,
+    platforms,
+    seesaws: seesaws.length > 0 ? seesaws : undefined,
+  };
+});

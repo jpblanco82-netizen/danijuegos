@@ -1,0 +1,300 @@
+export type GameId =
+  | "memory"
+  | "burbujas"
+  | "pizarra"
+  | "xilofono"
+  | "intruso"
+  | "contar"
+  | "nieve";
+
+export const TOTAL_LEVELS_PER_GAME = 50;
+
+export const ALL_GAME_IDS: GameId[] = [
+  "memory",
+  "burbujas",
+  "pizarra",
+  "xilofono",
+  "intruso",
+  "contar",
+  "nieve",
+];
+
+export type ProgressCategory =
+  | "memoryWins"
+  | "bubblesPopped"
+  | "drawingsCelebrated"
+  | "songsCompleted"
+  | "intrusosFound"
+  | "countingWins"
+  | "snowmenBuilt";
+
+export type CompletedLevelsMap = Record<GameId, number[]>;
+
+export interface GameProgress {
+  stars: number;
+  memoryWins: number;
+  bubblesPopped: number;
+  drawingsCelebrated: number;
+  songsCompleted: number;
+  intrusosFound: number;
+  countingWins: number;
+  snowmenBuilt: number;
+  completedLevels: CompletedLevelsMap;
+  muted: boolean;
+  voiceEnabled: boolean;
+  sfxEnabled: boolean;
+  hiddenGames: GameId[];
+}
+
+const STORAGE_KEY = "dani_juegos_progress_v1";
+const PROGRESS_EVENT = "dani-juegos-progress-updated";
+
+function createEmptyLevels(): CompletedLevelsMap {
+  return {
+    memory: [],
+    burbujas: [],
+    pizarra: [],
+    xilofono: [],
+    intruso: [],
+    contar: [],
+    nieve: [],
+  };
+}
+
+const DEFAULT_PROGRESS: GameProgress = {
+  stars: 0,
+  memoryWins: 0,
+  bubblesPopped: 0,
+  drawingsCelebrated: 0,
+  songsCompleted: 0,
+  intrusosFound: 0,
+  countingWins: 0,
+  snowmenBuilt: 0,
+  completedLevels: createEmptyLevels(),
+  muted: false,
+  voiceEnabled: true,
+  sfxEnabled: true,
+  hiddenGames: [],
+};
+
+function sanitizeLevels(input: unknown): CompletedLevelsMap {
+  const result = createEmptyLevels();
+  if (!input || typeof input !== "object") return result;
+  const record = input as Partial<Record<GameId, unknown>>;
+
+  ALL_GAME_IDS.forEach((key) => {
+    const rawArr = record[key];
+    if (Array.isArray(rawArr)) {
+      const unique = new Set<number>();
+      for (const item of rawArr) {
+        if (
+          typeof item === "number" &&
+          Number.isInteger(item) &&
+          item >= 1 &&
+          item <= TOTAL_LEVELS_PER_GAME
+        ) {
+          unique.add(item);
+        }
+      }
+      result[key] = Array.from(unique).sort((a, b) => a - b);
+    }
+  });
+
+  return result;
+}
+
+function sanitizeHiddenGames(input: unknown): GameId[] {
+  if (!Array.isArray(input)) return [];
+  const valid = input.filter(
+    (item): item is GameId =>
+      typeof item === "string" && (ALL_GAME_IDS as string[]).includes(item)
+  );
+  const unique = Array.from(new Set(valid));
+  // Asegurar que siempre quede al menos 1 juego visible en el menú
+  if (unique.length >= ALL_GAME_IDS.length) {
+    return unique.slice(0, ALL_GAME_IDS.length - 1);
+  }
+  return unique;
+}
+
+export function getProgress(): GameProgress {
+  if (typeof window === "undefined") {
+    return DEFAULT_PROGRESS;
+  }
+
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return DEFAULT_PROGRESS;
+    const parsed = JSON.parse(raw) as Partial<GameProgress>;
+    return {
+      stars:
+        typeof parsed.stars === "number" && Number.isFinite(parsed.stars)
+          ? Math.max(0, Math.floor(parsed.stars))
+          : 0,
+      memoryWins: typeof parsed.memoryWins === "number" ? Math.max(0, Math.floor(parsed.memoryWins)) : 0,
+      bubblesPopped: typeof parsed.bubblesPopped === "number" ? Math.max(0, Math.floor(parsed.bubblesPopped)) : 0,
+      drawingsCelebrated: typeof parsed.drawingsCelebrated === "number" ? Math.max(0, Math.floor(parsed.drawingsCelebrated)) : 0,
+      songsCompleted: typeof parsed.songsCompleted === "number" ? Math.max(0, Math.floor(parsed.songsCompleted)) : 0,
+      intrusosFound: typeof parsed.intrusosFound === "number" ? Math.max(0, Math.floor(parsed.intrusosFound)) : 0,
+      countingWins: typeof parsed.countingWins === "number" ? Math.max(0, Math.floor(parsed.countingWins)) : 0,
+      snowmenBuilt: typeof parsed.snowmenBuilt === "number" ? Math.max(0, Math.floor(parsed.snowmenBuilt)) : 0,
+      completedLevels: sanitizeLevels(parsed.completedLevels),
+      muted: typeof parsed.muted === "boolean" ? parsed.muted : false,
+      voiceEnabled: typeof parsed.voiceEnabled === "boolean" ? parsed.voiceEnabled : true,
+      sfxEnabled: typeof parsed.sfxEnabled === "boolean" ? parsed.sfxEnabled : true,
+      hiddenGames: sanitizeHiddenGames(parsed.hiddenGames),
+    };
+  } catch {
+    return DEFAULT_PROGRESS;
+  }
+}
+
+function saveProgress(next: GameProgress): GameProgress {
+  if (typeof window === "undefined") return next;
+
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore storage quota or private mode failures gracefully
+  }
+
+  window.dispatchEvent(new CustomEvent<GameProgress>(PROGRESS_EVENT, { detail: next }));
+  return next;
+}
+
+export function addStars(amount: number, category?: ProgressCategory): GameProgress {
+  const current = getProgress();
+  const next: GameProgress = {
+    ...current,
+    stars: current.stars + Math.max(0, Math.floor(amount)),
+    ...(category ? { [category]: current[category] + 1 } : {}),
+  };
+  return saveProgress(next);
+}
+
+export function completeLevel(
+  gameId: GameId,
+  level: number,
+  starsReward: number,
+  category?: ProgressCategory
+): GameProgress {
+  const current = getProgress();
+  const prevLevels = current.completedLevels[gameId] ?? [];
+  const nextLevels = prevLevels.includes(level)
+    ? prevLevels
+    : [...prevLevels, level].sort((a, b) => a - b);
+
+  const next: GameProgress = {
+    ...current,
+    stars: current.stars + Math.max(0, Math.floor(starsReward)),
+    ...(category ? { [category]: current[category] + 1 } : {}),
+    completedLevels: {
+      ...current.completedLevels,
+      [gameId]: nextLevels,
+    },
+  };
+  return saveProgress(next);
+}
+
+export function getSuggestedLevel(
+  gameId: GameId,
+  totalLevels = TOTAL_LEVELS_PER_GAME
+): number {
+  const completed = getProgress().completedLevels[gameId] ?? [];
+  for (let lvl = 1; lvl <= totalLevels; lvl++) {
+    if (!completed.includes(lvl)) return lvl;
+  }
+  return 1;
+}
+
+export function setMuted(muted: boolean): GameProgress {
+  const current = getProgress();
+  return saveProgress({ ...current, muted });
+}
+
+export function setAudioSettings(patch: {
+  muted?: boolean;
+  voiceEnabled?: boolean;
+  sfxEnabled?: boolean;
+}): GameProgress {
+  const current = getProgress();
+  return saveProgress({
+    ...current,
+    ...(patch.muted !== undefined ? { muted: patch.muted } : {}),
+    ...(patch.voiceEnabled !== undefined ? { voiceEnabled: patch.voiceEnabled } : {}),
+    ...(patch.sfxEnabled !== undefined ? { sfxEnabled: patch.sfxEnabled } : {}),
+  });
+}
+
+export function toggleGameVisibility(gameId: GameId): GameProgress {
+  const current = getProgress();
+  const isHidden = current.hiddenGames.includes(gameId);
+  if (isHidden) {
+    return saveProgress({
+      ...current,
+      hiddenGames: current.hiddenGames.filter((id) => id !== gameId),
+    });
+  }
+  // No permitir ocultar el último juego visible
+  if (current.hiddenGames.length >= ALL_GAME_IDS.length - 1) {
+    return current;
+  }
+  return saveProgress({
+    ...current,
+    hiddenGames: [...current.hiddenGames, gameId],
+  });
+}
+
+export function resetGameProgress(gameId: GameId): GameProgress {
+  const current = getProgress();
+  return saveProgress({
+    ...current,
+    completedLevels: {
+      ...current.completedLevels,
+      [gameId]: [],
+    },
+  });
+}
+
+export function resetStarsOnly(): GameProgress {
+  const current = getProgress();
+  return saveProgress({
+    ...current,
+    stars: 0,
+  });
+}
+
+export function resetAllProgress(): GameProgress {
+  const current = getProgress();
+  return saveProgress({
+    ...DEFAULT_PROGRESS,
+    completedLevels: createEmptyLevels(),
+    muted: current.muted,
+    voiceEnabled: current.voiceEnabled,
+    sfxEnabled: current.sfxEnabled,
+    hiddenGames: current.hiddenGames,
+  });
+}
+
+export function subscribeProgress(callback: (progress: GameProgress) => void): () => void {
+  if (typeof window === "undefined") return () => {};
+
+  const handleCustom = (event: Event) => {
+    const customEvent = event as CustomEvent<GameProgress>;
+    callback(customEvent.detail ?? getProgress());
+  };
+
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key === STORAGE_KEY) {
+      callback(getProgress());
+    }
+  };
+
+  window.addEventListener(PROGRESS_EVENT, handleCustom);
+  window.addEventListener("storage", handleStorage);
+
+  return () => {
+    window.removeEventListener(PROGRESS_EVENT, handleCustom);
+    window.removeEventListener("storage", handleStorage);
+  };
+}

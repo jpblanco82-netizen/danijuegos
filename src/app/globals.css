@@ -1,0 +1,222 @@
+@import "tailwindcss";
+
+:root {
+  --font-kids: "Fredoka", "Nunito", ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", "Arial Rounded MT Bold", "Quicksand", system-ui, -apple-system, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+  font-family: var(--font-kids);
+  background: linear-gradient(160deg, #bae6fd 0%, #e0f2fe 45%, #fef9c3 100%);
+  color: #1e293b;
+}
+
+img,
+svg {
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+button,
+a {
+  touch-action: none;
+  cursor: pointer;
+}
+
+/* 3D Card Flip helpers for Memory */
+.perspective-1000 {
+  perspective: 1000px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
+
+/* Playful child-friendly animations */
+@keyframes float-slow {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes gentle-wiggle {
+  0%,
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+  25% {
+    transform: rotate(-6deg) scale(0.97);
+  }
+  50% {
+    transform: rotate(6deg) scale(0.97);
+  }
+  75% {
+    transform: rotate(-4deg) scale(0.99);
+  }
+}
+
+@keyframes star-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.32) rotate(-8deg);
+  }
+  75% {
+    transform: scale(0.94) rotate(4deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes bubble-burst {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.38);
+    opacity: 0.75;
+  }
+  100% {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}
+
+@keyframes float-up-fade {
+  0% {
+    transform: translate(-50%, 0) scale(0.7);
+    opacity: 0;
+  }
+  25% {
+    transform: translate(-50%, -18px) scale(1.2);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -72px) scale(1);
+    opacity: 0;
+  }
+}
+
+@keyframes pulse-soft {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+.animate-float-slow {
+  animation: float-slow 4.2s ease-in-out infinite;
+}
+
+.animate-gentle-wiggle {
+  animation: gentle-wiggle 0.45s ease-in-out;
+}
+
+.animate-star-pop {
+  animation: star-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.animate-bubble-burst {
+  animation: bubble-burst 0.36s ease-out forwards;
+}
+
+.animate-float-up-fade {
+  animation: float-up-fade 0.85s ease-out forwards;
+}
+
+.animate-pulse-soft {
+  animation: pulse-soft 2.2s ease-in-out infinite;
+}
+
+@keyframes dani-dance {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(-4deg) scale(1);
+  }
+  25% {
+    transform: translateY(-14px) rotate(4deg) scale(1.06);
+  }
+  50% {
+    transform: translateY(0px) rotate(5deg) scale(0.98);
+  }
+  75% {
+    transform: translateY(-12px) rotate(-5deg) scale(1.06);
+  }
+}
+
+@keyframes dani-hop {
+  0%,
+  100% {
+    transform: translateY(0px) scale(1);
+  }
+  45% {
+    transform: translateY(-7px) scale(1.04);
+  }
+}
+
+@keyframes rays-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-dani-dance {
+  animation: dani-dance 1.15s ease-in-out infinite;
+}
+
+.animate-dani-hop {
+  animation: dani-hop 2.6s ease-in-out infinite;
+}
+
+.animate-rays-spin {
+  animation: rays-spin 12s linear infinite;
+}
+
+/* Safe area padding for iPad / notched tablets in standalone PWA mode */
+.safe-screen {
+  height: 100dvh;
+  width: 100vw;
+  padding-top: max(0.75rem, env(safe-area-inset-top));
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  padding-left: max(0.75rem, env(safe-area-inset-left));
+  padding-right: max(0.75rem, env(safe-area-inset-right));
+}

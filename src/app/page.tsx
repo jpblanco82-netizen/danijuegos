@@ -1,0 +1,391 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { Lock, Volume2, VolumeX } from "lucide-react";
+import { StarCounter } from "@/components/StarCounter";
+import { AdultModeModal } from "@/components/AdultModeModal";
+import { DaniAvatar } from "@/components/DaniAvatar";
+import {
+  getProgress,
+  setMuted,
+  subscribeProgress,
+  type CompletedLevelsMap,
+  type GameId,
+} from "@/lib/storage";
+import {
+  playSparkle,
+  playTap,
+  speak,
+  speakDaniGreeting,
+  stopSpeaking,
+} from "@/lib/sound";
+import { burstConfettiAt } from "@/lib/confetti";
+
+interface GameCardConfig {
+  id: GameId;
+  href: string;
+  title: string;
+  speech: string;
+  gradient: string;
+  borderBottom: string;
+  badgeBg: string;
+  renderArt: () => React.ReactNode;
+}
+
+const GAMES: GameCardConfig[] = [
+  {
+    id: "memory",
+    href: "/juegos/memory",
+    title: "Memory",
+    speech: "¡Vamos Dani, al Memory de parejas!",
+    gradient: "from-emerald-400 via-teal-400 to-teal-500",
+    borderBottom: "border-b-teal-700",
+    badgeBg: "bg-emerald-800/25",
+    renderArt: () => (
+      <div className="relative flex items-center justify-center w-32 h-24 sm:w-36 sm:h-28">
+        <div className="w-18 h-22 sm:w-20 sm:h-24 rounded-2xl bg-white border-4 border-amber-300 shadow-lg flex items-center justify-center text-4xl sm:text-5xl -rotate-12 -mr-4 animate-float-slow">
+          🦁
+        </div>
+        <div
+          className="w-18 h-22 sm:w-20 sm:h-24 rounded-2xl bg-white border-4 border-lime-300 shadow-lg flex items-center justify-center text-4xl sm:text-5xl rotate-12 -ml-2 animate-float-slow"
+          style={{ animationDelay: "0.7s" }}
+        >
+          🦕
+        </div>
+      </div>
+    ),
+  },
+  {
+    id: "burbujas",
+    href: "/juegos/burbujas",
+    title: "Burbujas",
+    speech: "¡A explotar burbujas, Dani!",
+    gradient: "from-sky-400 via-blue-500 to-indigo-500",
+    borderBottom: "border-b-indigo-800",
+    badgeBg: "bg-indigo-900/25",
+    renderArt: () => (
+      <div className="relative flex items-center justify-center w-36 h-24 sm:w-40 sm:h-28">
+        <div className="absolute left-1 top-2 w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-rose-300 via-rose-500 to-red-600 border-4 border-white/85 shadow-lg flex items-center justify-center text-white text-2xl sm:text-3xl font-black animate-float-slow">
+          1
+        </div>
+        <div
+          className="absolute right-1 top-0 w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-amber-200 via-amber-400 to-orange-500 border-4 border-white/85 shadow-lg flex items-center justify-center text-white text-2xl sm:text-3xl font-black animate-float-slow"
+          style={{ animationDelay: "0.5s" }}
+        >
+          2
+        </div>
+        <div
+          className="absolute bottom-0 left-1/2 -translate-x-1/2 w-16 h-16 sm:w-18 sm:h-18 rounded-full bg-gradient-to-br from-fuchsia-300 via-purple-500 to-violet-600 border-4 border-white/85 shadow-xl flex items-center justify-center text-white text-3xl font-black animate-float-slow"
+          style={{ animationDelay: "1s" }}
+        >
+          3
+        </div>
+      </div>
+    ),
+  },
+  {
+    id: "pizarra",
+    href: "/juegos/pizarra",
+    title: "Pizarra",
+    speech: "¡A dibujar en tu pizarra mágica, Dani!",
+    gradient: "from-orange-400 via-rose-400 to-pink-500",
+    borderBottom: "border-b-rose-700",
+    badgeBg: "bg-rose-900/25",
+    renderArt: () => (
+      <div className="relative flex items-center justify-center w-36 h-24 sm:w-40 sm:h-28">
+        <svg
+          viewBox="0 0 180 130"
+          className="w-32 h-24 sm:w-36 sm:h-28 drop-shadow-lg animate-float-slow"
+          aria-hidden="true"
+        >
+          <path d="M22 106 Q90 20 158 106" fill="none" stroke="#EF4444" strokeWidth="11" strokeLinecap="round" />
+          <path d="M34 106 Q90 36 146 106" fill="none" stroke="#FACC15" strokeWidth="11" strokeLinecap="round" />
+          <path d="M46 106 Q90 52 134 106" fill="none" stroke="#22C55E" strokeWidth="11" strokeLinecap="round" />
+          <path d="M58 106 Q90 68 122 106" fill="none" stroke="#38BDF8" strokeWidth="11" strokeLinecap="round" />
+          <g transform="translate(118 14) rotate(28)">
+            <rect x="0" y="0" width="15" height="52" rx="7" fill="#FEF08A" stroke="#FFFFFF" strokeWidth="3" />
+            <rect x="0" y="42" width="15" height="12" rx="3" fill="#CBD5E1" />
+            <path d="M1 54 Q7.5 76 14 54 Z" fill="#EC4899" stroke="#FFFFFF" strokeWidth="2" />
+          </g>
+        </svg>
+      </div>
+    ),
+  },
+  {
+    id: "xilofono",
+    href: "/juegos/xilofono",
+    title: "Xilófono",
+    speech: "¡A tocar música, Dani!",
+    gradient: "from-amber-400 via-yellow-400 to-orange-500",
+    borderBottom: "border-b-orange-700",
+    badgeBg: "bg-amber-900/25",
+    renderArt: () => (
+      <div className="relative flex items-end justify-center gap-1.5 w-36 h-24 sm:w-40 sm:h-28 pb-1 animate-float-slow">
+        <span className="w-5 h-22 sm:w-6 sm:h-24 rounded-xl bg-red-500 border-2 border-white shadow-md" />
+        <span className="w-5 h-20 sm:w-6 sm:h-22 rounded-xl bg-orange-500 border-2 border-white shadow-md" />
+        <span className="w-5 h-18 sm:w-6 sm:h-20 rounded-xl bg-yellow-300 border-2 border-white shadow-md" />
+        <span className="w-5 h-16 sm:w-6 sm:h-18 rounded-xl bg-emerald-500 border-2 border-white shadow-md" />
+        <span className="w-5 h-14 sm:w-6 sm:h-16 rounded-xl bg-sky-500 border-2 border-white shadow-md" />
+        <span className="absolute -top-2 right-1 text-3xl animate-pulse-soft">🎵</span>
+      </div>
+    ),
+  },
+  {
+    id: "intruso",
+    href: "/juegos/intruso",
+    title: "Diferente",
+    speech: "¡A buscar el diferente, Dani!",
+    gradient: "from-violet-400 via-purple-500 to-fuchsia-500",
+    borderBottom: "border-b-purple-800",
+    badgeBg: "bg-purple-950/25",
+    renderArt: () => (
+      <div className="relative grid grid-cols-2 gap-1.5 w-28 h-24 sm:w-32 sm:h-28 items-center justify-items-center animate-float-slow">
+        <span className="w-12 h-11 sm:w-14 sm:h-12 rounded-xl bg-white/95 flex items-center justify-center text-3xl shadow-md">
+          🍎
+        </span>
+        <span className="w-12 h-11 sm:w-14 sm:h-12 rounded-xl bg-white/95 flex items-center justify-center text-3xl shadow-md">
+          🍎
+        </span>
+        <span className="w-12 h-11 sm:w-14 sm:h-12 rounded-xl bg-white/95 flex items-center justify-center text-3xl shadow-md">
+          🍎
+        </span>
+        <span className="w-12 h-11 sm:w-14 sm:h-12 rounded-xl bg-yellow-200 border-2 border-white flex items-center justify-center text-3xl shadow-lg scale-110">
+          🍌
+        </span>
+      </div>
+    ),
+  },
+  {
+    id: "contar",
+    href: "/juegos/contar",
+    title: "Contar",
+    speech: "¡Vamos a contar juntos, Dani!",
+    gradient: "from-lime-400 via-green-500 to-emerald-600",
+    borderBottom: "border-b-emerald-800",
+    badgeBg: "bg-emerald-950/25",
+    renderArt: () => (
+      <div className="relative flex items-center justify-center gap-1 w-36 h-24 sm:w-40 sm:h-28 animate-float-slow">
+        <span className="text-4xl sm:text-5xl drop-shadow-sm">🐥</span>
+        <span className="text-4xl sm:text-5xl drop-shadow-sm">🐥</span>
+        <span className="text-4xl sm:text-5xl drop-shadow-sm">🐥</span>
+        <span className="absolute -top-1 right-1 w-10 h-10 rounded-full bg-amber-400 border-3 border-white text-white text-2xl font-black flex items-center justify-center shadow-lg">
+          3
+        </span>
+      </div>
+    ),
+  },
+  {
+    id: "nieve",
+    href: "/juegos/nieve",
+    title: "Muñeco",
+    speech: "¡A armar el muñeco de nieve, Dani!",
+    gradient: "from-cyan-400 via-sky-500 to-blue-600",
+    borderBottom: "border-b-blue-800",
+    badgeBg: "bg-blue-950/25",
+    renderArt: () => (
+      <div className="relative flex items-center justify-center w-36 h-24 sm:w-40 sm:h-28 animate-float-slow">
+        <svg
+          viewBox="0 0 180 125"
+          className="w-36 h-24 sm:w-40 sm:h-28 drop-shadow-lg"
+          aria-hidden="true"
+        >
+          {/* Rampa de hielo dibujada */}
+          <path
+            d="M16 92 Q86 116 156 84"
+            fill="none"
+            stroke="#E0F2FE"
+            strokeWidth="10"
+            strokeLinecap="round"
+          />
+          <path
+            d="M16 92 Q86 116 156 84"
+            fill="none"
+            stroke="#FFFFFF"
+            strokeWidth="4"
+            strokeLinecap="round"
+            strokeDasharray="1 0"
+          />
+          {/* Bola base a la izquierda */}
+          <circle cx="52" cy="72" r="24" fill="#FFFFFF" stroke="#BAE6FD" strokeWidth="4" />
+          <circle cx="52" cy="66" r="3" fill="#334155" />
+          <circle cx="52" cy="78" r="3" fill="#334155" />
+          {/* Cabeza del muñeco rodando a la derecha */}
+          <g transform="translate(120 56)">
+            <circle cx="0" cy="0" r="20" fill="#FFFFFF" stroke="#BAE6FD" strokeWidth="4" />
+            <circle cx="-6" cy="-4" r="2.8" fill="#1E293B" />
+            <circle cx="6" cy="-4" r="2.8" fill="#1E293B" />
+            <polygon points="0,0 14,3 0,6" fill="#F97316" />
+            {/* Gorrito de invierno */}
+            <path d="M-15 -14 Q0 -32 15 -14 Z" fill="#EF4444" stroke="#FFFFFF" strokeWidth="2.5" />
+            <circle cx="0" cy="-27" r="5" fill="#FFFFFF" />
+            {/* Bufanda */}
+            <rect x="-15" y="13" width="30" height="7" rx="3.5" fill="#EF4444" />
+          </g>
+          {/* Copitos de nieve */}
+          <circle cx="24" cy="24" r="4" fill="#FFFFFF" opacity="0.85" />
+          <circle cx="88" cy="18" r="3.5" fill="#FFFFFF" opacity="0.85" />
+          <circle cx="158" cy="26" r="4.5" fill="#FFFFFF" opacity="0.85" />
+        </svg>
+      </div>
+    ),
+  },
+];
+
+export default function HomePage() {
+  const [muted, setMutedState] = useState(false);
+  const [adultOpen, setAdultOpen] = useState(false);
+  const [daniCheer, setDaniCheer] = useState(false);
+  const [hiddenGames, setHiddenGames] = useState<GameId[]>([]);
+  const [completedLevels, setCompletedLevels] = useState<CompletedLevelsMap>({
+    memory: [],
+    burbujas: [],
+    pizarra: [],
+    xilofono: [],
+    intruso: [],
+    contar: [],
+    nieve: [],
+  });
+
+  useEffect(() => {
+    const initial = getProgress();
+    setMutedState(initial.muted);
+    setCompletedLevels(initial.completedLevels);
+    setHiddenGames(initial.hiddenGames);
+    return subscribeProgress((progress) => {
+      setMutedState(progress.muted);
+      setCompletedLevels(progress.completedLevels);
+      setHiddenGames(progress.hiddenGames);
+    });
+  }, []);
+
+  const handleToggleSound = () => {
+    const nextMuted = !muted;
+    setMuted(nextMuted);
+    if (nextMuted) {
+      stopSpeaking();
+    } else {
+      playTap();
+      speak("Sonido activado");
+    }
+  };
+
+  const handleMascotTap = (event: React.MouseEvent<HTMLButtonElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    playSparkle();
+    burstConfettiAt(
+      (rect.left + rect.width * 0.25) / window.innerWidth,
+      (rect.top + rect.height / 2) / window.innerHeight
+    );
+    setDaniCheer(true);
+    window.setTimeout(() => setDaniCheer(false), 600);
+    speakDaniGreeting();
+  };
+
+  return (
+    <main className="safe-screen relative flex flex-col gap-3 sm:gap-4 overflow-hidden">
+      {/* Decoración suave del parque (nubes y colinas) */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute -top-10 -left-10 w-44 h-44 rounded-full bg-white/45 blur-md" />
+        <div className="absolute top-12 right-16 w-52 h-24 rounded-full bg-white/45 blur-sm" />
+        <div className="absolute -bottom-24 -left-16 w-[60vw] h-48 rounded-[100%] bg-emerald-300/35" />
+        <div className="absolute -bottom-28 -right-12 w-[65vw] h-52 rounded-[100%] bg-lime-300/35" />
+      </div>
+
+      {/* Cabecera del parque con el avatar de Dani */}
+      <header className="relative z-10 flex items-center justify-between gap-3 shrink-0">
+        <button
+          type="button"
+          onClick={handleMascotTap}
+          aria-label="Saludar a Dani"
+          className="flex items-center gap-3 pl-2 pr-5 py-1.5 min-h-[76px] rounded-[2.25rem] bg-white/90 border-4 border-white border-b-[6px] border-b-sky-300 shadow-lg active:translate-y-1 transition-transform"
+        >
+          <DaniAvatar size="md" mood={daniCheer ? "cheer" : "happy"} />
+          <div className="flex flex-col items-start">
+            <span className="text-2xl sm:text-4xl font-black tracking-tight bg-gradient-to-r from-sky-600 via-indigo-600 to-pink-500 bg-clip-text text-transparent leading-none">
+              Dani Juegos
+            </span>
+            <span className="text-xs sm:text-sm font-extrabold text-amber-600 hidden sm:inline">
+              ¡Hola, Dani! ✨
+            </span>
+          </div>
+        </button>
+
+        <div className="flex items-center gap-2.5 sm:gap-3">
+          <StarCounter />
+          <button
+            type="button"
+            onClick={handleToggleSound}
+            aria-label={muted ? "Activar sonido" : "Silenciar sonido"}
+            className={`w-[68px] h-[68px] rounded-3xl border-4 border-white border-b-[6px] shadow-lg flex items-center justify-center active:translate-y-1 transition-transform ${
+              muted
+                ? "bg-slate-300 border-b-slate-500 text-slate-600"
+                : "bg-gradient-to-b from-emerald-400 to-emerald-500 border-b-emerald-700 text-white"
+            }`}
+          >
+            {muted ? (
+              <VolumeX className="w-9 h-9" strokeWidth={2.75} />
+            ) : (
+              <Volume2 className="w-9 h-9" strokeWidth={2.75} />
+            )}
+          </button>
+
+          {/* Acceso discreto a Modo Adulto (PIN 1080) */}
+          <button
+            type="button"
+            onClick={() => {
+              playTap();
+              setAdultOpen(true);
+            }}
+            aria-label="Abrir modo adulto"
+            title="Modo Adulto"
+            className="w-[52px] h-[52px] rounded-2xl bg-white/75 hover:bg-white/95 border-2 border-white text-slate-500 shadow-md flex items-center justify-center active:scale-95 transition-all"
+          >
+            <Lock className="w-6 h-6" strokeWidth={2.4} />
+          </button>
+        </div>
+      </header>
+
+      {/* Rejilla de tarjetas gigantes del parque */}
+      <section className="relative z-10 flex-1 min-h-0 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 auto-rows-fr gap-3 sm:gap-4 items-stretch py-1">
+        {GAMES.filter((g) => !hiddenGames.includes(g.id)).map((game) => {
+          const doneCount = completedLevels[game.id]?.length ?? 0;
+          return (
+            <Link
+              key={game.href}
+              href={game.href}
+              onClick={() => {
+                playTap();
+                speak(game.speech);
+              }}
+              className={`group relative rounded-[2rem] sm:rounded-[2.25rem] bg-gradient-to-b ${game.gradient} border-[5px] border-white border-b-[10px] ${game.borderBottom} shadow-xl flex flex-col items-center justify-center gap-2 sm:gap-3 p-3 sm:p-4 active:translate-y-1.5 transition-transform overflow-hidden`}
+            >
+              {/* Brillo superior tipo juguete */}
+              <div className="pointer-events-none absolute top-0 inset-x-5 h-8 rounded-b-full bg-white/25" />
+
+              {/* Progreso de 50 niveles */}
+              <div className="absolute top-2.5 right-3 z-20 px-2.5 py-0.5 rounded-full bg-white/90 text-amber-700 text-xs sm:text-sm font-black shadow-sm flex items-center gap-1">
+                <span>⭐</span>
+                <span className="tabular-nums">{doneCount}/50</span>
+              </div>
+
+              <div className="relative z-10 shrink-0 group-hover:scale-105 transition-transform">
+                {game.renderArt()}
+              </div>
+
+              <div
+                className={`relative z-10 px-5 py-1.5 rounded-full ${game.badgeBg} border-2 border-white/40`}
+              >
+                <span className="text-xl sm:text-3xl font-black text-white drop-shadow-sm tracking-wide">
+                  {game.title}
+                </span>
+              </div>
+            </Link>
+          );
+        })}
+      </section>
+
+      <AdultModeModal open={adultOpen} onClose={() => setAdultOpen(false)} />
+    </main>
+  );
+}
