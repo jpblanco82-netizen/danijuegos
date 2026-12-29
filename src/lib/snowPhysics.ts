@@ -345,29 +345,31 @@ export function createDrawnBody(
   }
 
   // Trazo largo -> Puente / Rampa de Hielo Mágico (se congela justo donde Dani lo dibuja: ¡cero frustración!)
-  const sampled = smoothPolyline(resamplePolyline(safePoints, 16), 5);
+  let sampled = smoothPolyline(resamplePolyline(safePoints, 16), 5);
   if (sampled.length < 2) return null;
 
-  // Encajar los extremos del puente al ras de las plataformas para transición sin escalón
+  // Encajar los extremos del puente al ras de las plataformas y re-suavizar para evitar cualquier bache
   if (platforms.length > 0) {
-    const endCount = Math.min(4, Math.floor(sampled.length / 2));
-    for (let i = 0; i < endCount; i++) {
-      const snapped = snapEndpointFlushWithPlatforms(sampled[i], platforms);
-      const blend = 1 - i / endCount;
-      sampled[i] = {
-        x: sampled[i].x + (snapped.x - sampled[i].x) * blend,
-        y: sampled[i].y + (snapped.y - sampled[i].y) * blend,
+    const startSnap = snapEndpointFlushWithPlatforms(sampled[0], platforms);
+    const endSnap = snapEndpointFlushWithPlatforms(
+      sampled[sampled.length - 1],
+      platforms
+    );
+    const dStartX = startSnap.x - sampled[0].x;
+    const dStartY = startSnap.y - sampled[0].y;
+    const dEndX = endSnap.x - sampled[sampled.length - 1].x;
+    const dEndY = endSnap.y - sampled[sampled.length - 1].y;
+
+    const lastIdx = sampled.length - 1;
+    sampled = sampled.map((pt, idx) => {
+      const t = idx / lastIdx; // 0 en inicio -> 1 en final
+      // Interpolación lineal suave a lo largo de todo el puente (cero pliegues ni baches)
+      return {
+        x: pt.x + dStartX * (1 - t) + dEndX * t,
+        y: pt.y + dStartY * (1 - t) + dEndY * t,
       };
-    }
-    for (let i = 0; i < endCount; i++) {
-      const idx = sampled.length - 1 - i;
-      const snapped = snapEndpointFlushWithPlatforms(sampled[idx], platforms);
-      const blend = 1 - i / endCount;
-      sampled[idx] = {
-        x: sampled[idx].x + (snapped.x - sampled[idx].x) * blend,
-        y: sampled[idx].y + (snapped.y - sampled[idx].y) * blend,
-      };
-    }
+    });
+    sampled = smoothPolyline(sampled, 3);
   }
 
   // Recalcular centro tras encajar extremos
