@@ -278,9 +278,41 @@ function strokeSpan(points: Vec2[]): { span: number; cx: number; cy: number } {
   };
 }
 
+/**
+ * Si un extremo del puente dibujado cae cerca de la superficie superior de una plataforma,
+ * lo encaja suavemente al ras del borde para que NUNCA forme un escalón que atasque la bola.
+ */
+function snapEndpointFlushWithPlatforms(
+  pt: Vec2,
+  platforms: PlatformBody[]
+): Vec2 {
+  for (const plat of platforms) {
+    if (plat.isBouncy) continue;
+    // Ignorar paredes verticales (más altas que anchas)
+    if (plat.hh > plat.hw) continue;
+
+    const dx = pt.x - plat.x;
+    const dy = pt.y - plat.y;
+    const lx = dx * plat.cos + dy * plat.sin;
+    const ly = -dx * plat.sin + dy * plat.cos;
+
+    // Si el punto está dentro del ancho de la plataforma (+18px) y cerca de su cara superior
+    const topY = -plat.hh;
+    if (Math.abs(lx) <= plat.hw + 18 && ly >= topY - 28 && ly <= plat.hh + 14) {
+      // Encajar el centro del trazo para que su borde superior quede 2px por debajo de la nieve
+      const targetLy = topY + STROKE_HALF_THICK + 2;
+      const snappedX = plat.x + lx * plat.cos - targetLy * plat.sin;
+      const snappedY = plat.y + lx * plat.sin + targetLy * plat.cos;
+      return { x: snappedX, y: snappedY };
+    }
+  }
+  return pt;
+}
+
 export function createDrawnBody(
   rawPoints: Vec2[],
-  snowballs: SnowballBody[]
+  snowballs: SnowballBody[],
+  platforms: PlatformBody[] = []
 ): DrawnBody | null {
   if (rawPoints.length === 0) return null;
   const safePoints = pushOutsideSnowballs(rawPoints, snowballs);
@@ -315,7 +347,34 @@ export function createDrawnBody(
   const sampled = smoothPolyline(resamplePolyline(safePoints, 16), 2);
   if (sampled.length < 2) return null;
 
-  const localPoints = sampled.map((p) => ({ x: p.x - cx, y: p.y - cy }));
+  // Encajar los extremos del puente al ras de las plataformas para transición sin escalón
+  if (platforms.length > 0) {
+    const endCount = Math.min(3, Math.floor(sampled.length / 2));
+    for (let i = 0; i < endCount; i++) {
+      const snapped = snapEndpointFlushWithPlatforms(sampled[i], platforms);
+      const blend = 1 - i / endCount;
+      sampled[i] = {
+        x: sampled[i].x + (snapped.x - sampled[i].x) * blend,
+        y: sampled[i].y + (snapped.y - sampled[i].y) * blend,
+      };
+    }
+    for (let i = 0; i < endCount; i++) {
+      const idx = sampled.length - 1 - i;
+      const snapped = snapEndpointFlushWithPlatforms(sampled[idx], platforms);
+      const blend = 1 - i / endCount;
+      sampled[idx] = {
+        x: sampled[idx].x + (snapped.x - sampled[idx].x) * blend,
+        y: sampled[idx].y + (snapped.y - sampled[idx].y) * blend,
+      };
+    }
+  }
+
+  // Recalcular centro tras encajar extremos
+  const finalSpan = strokeSpan(sampled);
+  const finalCx = finalSpan.cx;
+  const finalCy = finalSpan.cy;
+
+  const localPoints = sampled.map((p) => ({ x: p.x - finalCx, y: p.y - finalCy }));
   let maxDist = STROKE_HALF_THICK;
   for (const p of localPoints) {
     maxDist = Math.max(maxDist, Math.hypot(p.x, p.y) + STROKE_HALF_THICK);
@@ -325,8 +384,8 @@ export function createDrawnBody(
     id: `d-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     kind: "bridge",
     isStatic: true,
-    x: cx,
-    y: cy,
+    x: finalCx,
+    y: finalCy,
     vx: 0,
     vy: 0,
     angle: 0,
@@ -628,8 +687,27 @@ function resolveCircleVsDrawn(
     const distSq = dx * dx + dy * dy;
     if (distSq < minDist * minDist && distSq > 1e-6) {
       const dist = Math.sqrt(distSq);
-      const nx = dx / dist;
-      const ny = dy / dist;
+      let nx = dx / dist;
+      let ny = dy / dist;
+
+      // Bisel suave en los extremos de un puente: si la bola viene rodando desde arriba/un lado,
+      // sube suavemente encima del puente en lugar de chocar contra el canto y atascarse.
+      const isNearStartTip = i === 1 && Math.hypot(q.x - a.x, q.y - a.y) < 10;
+      const isNearEndTip =
+        i === worldPts.length - 1 && Math.hypot(q.x - b.x, q.y - b.y) < 10;
+      if (
+        drawn.kind === "bridge" &&
+        (isNearStartTip || isNearEndTip) &&
+        circle.y < q.y + radius * 0.45 &&
+        ny < 0.15
+      ) {
+        const upBiasX = nx * 0.22;
+        const upBiasY = Math.min(ny, -0.92);
+        const normLen = Math.hypot(upBiasX, upBiasY) || 1;
+        nx = upBiasX / normLen;
+        ny = upBiasY / normLen;
+      }
+
       resolveContact(
         drawn,
         circle,
@@ -641,6 +719,22 @@ function resolveCircleVsDrawn(
         restitution,
         friction
       );
+
+      // Deslizamiento extra suave por hielo cuesta abajo en puentes dibujados
+      if (drawn.kind === "bridge" && ny < -0.45) {
+        const segDx = b.x - a.x;
+        const segDy = b.y - a.y;
+        const segLen = Math.hypot(segDx, segDy);
+        if (segLen > 1) {
+          // Dirección que apunta cuesta abajo (y positiva)
+          const sign = segDy >= 0 ? 1 : -1;
+          const downTx = (segDx / segLen) * sign;
+          const downTy = (segDy / segLen) * sign;
+          const slopeFactor = Math.max(0.08, Math.abs(downTy));
+          circle.vx += downTx * slopeFactor * 16;
+          circle.vy += downTy * slopeFactor * 6;
+        }
+      }
     }
   }
 }

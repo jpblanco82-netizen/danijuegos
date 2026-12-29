@@ -339,7 +339,7 @@ export default function NieveGamePage() {
       }
     }
 
-    const shape = createDrawnBody(rawPoints, world.snowballs);
+    const shape = createDrawnBody(rawPoints, world.snowballs, world.platforms);
     if (shape) {
       if (world.drawn.length >= MAX_DRAWN_SHAPES) {
         world.drawn.shift();
@@ -725,28 +725,29 @@ export default function NieveGamePage() {
         ctx.translate(vp.offsetX, vp.offsetY);
         ctx.scale(vp.scale, vp.scale);
 
-        // Montañas nevadas suaves de fondo
+        // Montañas nevadas suaves de fondo extendidas hasta el borde inferior del lienzo
+        const bottomWorldY = (vp.height - vp.offsetY) / vp.scale + 40;
         ctx.fillStyle = "rgba(186, 230, 253, 0.55)";
         ctx.beginPath();
-        ctx.moveTo(-40, NIEVE_WORLD_H + 20);
+        ctx.moveTo(-80, bottomWorldY);
         ctx.lineTo(140, 380);
-        ctx.lineTo(310, NIEVE_WORLD_H + 20);
+        ctx.lineTo(350, bottomWorldY);
         ctx.closePath();
         ctx.fill();
 
         ctx.fillStyle = "rgba(191, 219, 254, 0.45)";
         ctx.beginPath();
-        ctx.moveTo(220, NIEVE_WORLD_H + 20);
+        ctx.moveTo(200, bottomWorldY);
         ctx.lineTo(520, 320);
-        ctx.lineTo(800, NIEVE_WORLD_H + 20);
+        ctx.lineTo(840, bottomWorldY);
         ctx.closePath();
         ctx.fill();
 
         ctx.fillStyle = "rgba(186, 230, 253, 0.55)";
         ctx.beginPath();
-        ctx.moveTo(680, NIEVE_WORLD_H + 20);
+        ctx.moveTo(640, bottomWorldY);
         ctx.lineTo(880, 365);
-        ctx.lineTo(1060, NIEVE_WORLD_H + 20);
+        ctx.lineTo(1100, bottomWorldY);
         ctx.closePath();
         ctx.fill();
 
