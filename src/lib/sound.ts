@@ -347,9 +347,13 @@ export function speakDaniGreeting(): void {
 }
 
 /** Celebración por voz con el nombre de Dani al completar un nivel */
-export function speakDaniLevelWin(level: number, extra?: string): void {
-  if (level === 50) {
-    speak("¡Súper campeón, Dani! ¡Has completado los cincuenta niveles! ¡Bravo!");
+export function speakDaniLevelWin(
+  level: number,
+  extra?: string,
+  totalLevels = 50
+): void {
+  if (level >= totalLevels) {
+    speak("¡Súper campeón, Dani! ¡Has completado todos los niveles! ¡Bravo!");
     return;
   }
   if (level % 10 === 0) {

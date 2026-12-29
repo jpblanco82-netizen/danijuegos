@@ -642,7 +642,11 @@ export default function NieveGamePage() {
                     const winTimer = window.setTimeout(() => {
                       playVictory();
                       celebrateBig();
-                      speakDaniLevelWin(cfg.level, "¡Muñeco de nieve completado!");
+                      speakDaniLevelWin(
+                        cfg.level,
+                        "¡Muñeco de nieve completado!",
+                        NIEVE_LEVELS.length
+                      );
                       setShowVictory(true);
                     }, 780);
                     timersRef.current.push(winTimer);

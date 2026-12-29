@@ -17,13 +17,13 @@ import {
 } from "lucide-react";
 import {
   getProgress,
+  getTotalLevelsForGame,
   resetAllProgress,
   resetGameProgress,
   resetStarsOnly,
   setAudioSettings,
   subscribeProgress,
   toggleGameVisibility,
-  TOTAL_LEVELS_PER_GAME,
   type GameId,
   type GameProgress,
 } from "@/lib/storage";
@@ -139,7 +139,10 @@ export function AdultModeModal({ open, onClose }: AdultModeModalProps) {
     (acc, g) => acc + (progress.completedLevels[g.id]?.length ?? 0),
     0
   );
-  const totalPossibleLevels = GAME_LIST.length * TOTAL_LEVELS_PER_GAME;
+  const totalPossibleLevels = GAME_LIST.reduce(
+    (acc, g) => acc + getTotalLevelsForGame(g.id),
+    0
+  );
   const visibleCount = GAME_LIST.length - progress.hiddenGames.length;
 
   return (
@@ -388,7 +391,7 @@ export function AdultModeModal({ open, onClose }: AdultModeModalProps) {
                             {game.name}
                           </div>
                           <div className="text-xs font-bold text-slate-500">
-                            ⭐ {done}/50 niveles
+                            ⭐ {done}/{getTotalLevelsForGame(game.id)} niveles
                           </div>
                         </div>
                       </div>

@@ -24,6 +24,11 @@ interface LevelBarProps {
 }
 
 const WORLD_EMOJIS = ["🌱", "⭐", "🚀", "🏆", "👑"];
+const TIER_META = [
+  { label: "1–50 Fácil", emoji: "🌱", color: "from-emerald-400 to-green-500 border-b-green-700" },
+  { label: "51–100 Medio", emoji: "🚀", color: "from-amber-400 to-orange-500 border-b-orange-700" },
+  { label: "101–150 Experto", emoji: "👑", color: "from-fuchsia-500 to-purple-600 border-b-purple-800" },
+];
 
 export function LevelBar({
   gameId,
@@ -47,6 +52,10 @@ export function LevelBar({
   const isCompleted = completed.includes(currentLevel);
 
   const worldCount = Math.ceil(levels.length / 10);
+  const tierCount = Math.ceil(worldCount / 5);
+  const activeTier = Math.floor(worldIndex / 5);
+  const tierStartWorld = activeTier * 5;
+  const tierEndWorld = Math.min(worldCount, tierStartWorld + 5);
   const visibleLevels = levels.slice(worldIndex * 10, worldIndex * 10 + 10);
 
   const handleOpenMap = () => {
@@ -148,46 +157,95 @@ export function LevelBar({
               </button>
             </div>
 
-            {/* Pestañas de los 5 Mundos (1-10, 11-20, 21-30, 31-40, 41-50) */}
-            {worldCount > 1 && (
-              <div className="grid grid-cols-5 gap-2">
-                {Array.from({ length: worldCount }).map((_, idx) => {
-                  const start = idx * 10 + 1;
-                  const end = Math.min(levels.length, (idx + 1) * 10);
-                  const worldDone = completed.filter(
-                    (lvl) => lvl >= start && lvl <= end
+            {/* Pestañas de Etapa (solo si hay más de 50 niveles, p.ej. 150 = 3 etapas de 50) */}
+            {tierCount > 1 && (
+              <div className="grid grid-cols-3 gap-2">
+                {Array.from({ length: tierCount }).map((_, tIdx) => {
+                  const tStart = tIdx * 50 + 1;
+                  const tEnd = Math.min(levels.length, (tIdx + 1) * 50);
+                  const tierDone = completed.filter(
+                    (lvl) => lvl >= tStart && lvl <= tEnd
                   ).length;
-                  const active = worldIndex === idx;
+                  const isActiveTier = activeTier === tIdx;
+                  const meta = TIER_META[tIdx % TIER_META.length];
                   return (
                     <button
-                      key={idx}
+                      key={tIdx}
                       type="button"
                       onClick={() => {
                         playTap();
-                        setWorldIndex(idx);
+                        setWorldIndex(tIdx * 5);
                       }}
-                      className={`py-2 px-1 rounded-2xl border-3 border-b-4 flex flex-col items-center justify-center gap-0.5 transition-all active:scale-95 ${
-                        active
-                          ? "bg-gradient-to-b from-sky-400 to-blue-500 border-white border-b-blue-700 text-white shadow-md scale-105"
+                      className={`py-2 px-2 rounded-2xl border-3 border-b-4 flex items-center justify-center gap-1.5 transition-all active:scale-95 ${
+                        isActiveTier
+                          ? `bg-gradient-to-b ${meta.color} border-white text-white shadow-md scale-[1.02]`
                           : "bg-white border-sky-100 border-b-slate-200 text-slate-600"
                       }`}
                     >
-                      <span className="text-xl sm:text-2xl leading-none">
-                        {WORLD_EMOJIS[idx % WORLD_EMOJIS.length]}
+                      <span className="text-lg sm:text-xl leading-none">
+                        {meta.emoji}
                       </span>
-                      <span className="text-xs sm:text-sm font-black tabular-nums leading-none">
-                        {start}-{end}
-                      </span>
-                      <span
-                        className={`text-[11px] font-bold leading-none ${
-                          active ? "text-yellow-200" : "text-amber-600"
-                        }`}
-                      >
-                        ⭐{worldDone}
-                      </span>
+                      <div className="flex flex-col items-start leading-tight">
+                        <span className="text-xs sm:text-sm font-black">
+                          {meta.label}
+                        </span>
+                        <span
+                          className={`text-[11px] font-bold ${
+                            isActiveTier ? "text-yellow-100" : "text-amber-600"
+                          }`}
+                        >
+                          ⭐ {tierDone}/{tEnd - tStart + 1}
+                        </span>
+                      </div>
                     </button>
                   );
                 })}
+              </div>
+            )}
+
+            {/* Pestañas de los 5 Mundos de la etapa activa */}
+            {worldCount > 1 && (
+              <div className="grid grid-cols-5 gap-2">
+                {Array.from({ length: tierEndWorld - tierStartWorld }).map(
+                  (_, offset) => {
+                    const idx = tierStartWorld + offset;
+                    const start = idx * 10 + 1;
+                    const end = Math.min(levels.length, (idx + 1) * 10);
+                    const worldDone = completed.filter(
+                      (lvl) => lvl >= start && lvl <= end
+                    ).length;
+                    const active = worldIndex === idx;
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => {
+                          playTap();
+                          setWorldIndex(idx);
+                        }}
+                        className={`py-2 px-1 rounded-2xl border-3 border-b-4 flex flex-col items-center justify-center gap-0.5 transition-all active:scale-95 ${
+                          active
+                            ? "bg-gradient-to-b from-sky-400 to-blue-500 border-white border-b-blue-700 text-white shadow-md scale-105"
+                            : "bg-white border-sky-100 border-b-slate-200 text-slate-600"
+                        }`}
+                      >
+                        <span className="text-xl sm:text-2xl leading-none">
+                          {WORLD_EMOJIS[offset % WORLD_EMOJIS.length]}
+                        </span>
+                        <span className="text-xs sm:text-sm font-black tabular-nums leading-none">
+                          {start}-{end}
+                        </span>
+                        <span
+                          className={`text-[11px] font-bold leading-none ${
+                            active ? "text-yellow-200" : "text-amber-600"
+                          }`}
+                        >
+                          ⭐{worldDone}
+                        </span>
+                      </button>
+                    );
+                  }
+                )}
               </div>
             )}
 

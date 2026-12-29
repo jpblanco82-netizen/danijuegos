@@ -10,6 +10,21 @@ export type GameId =
 
 export const TOTAL_LEVELS_PER_GAME = 50;
 
+export const GAME_TOTAL_LEVELS: Record<GameId, number> = {
+  memory: 50,
+  burbujas: 50,
+  pizarra: 50,
+  xilofono: 50,
+  intruso: 50,
+  contar: 50,
+  nieve: 150,
+  colorear: 50,
+};
+
+export function getTotalLevelsForGame(gameId: GameId): number {
+  return GAME_TOTAL_LEVELS[gameId] ?? TOTAL_LEVELS_PER_GAME;
+}
+
 export const ALL_GAME_IDS: GameId[] = [
   "memory",
   "burbujas",
@@ -92,6 +107,7 @@ function sanitizeLevels(input: unknown): CompletedLevelsMap {
 
   ALL_GAME_IDS.forEach((key) => {
     const rawArr = record[key];
+    const maxLevels = getTotalLevelsForGame(key);
     if (Array.isArray(rawArr)) {
       const unique = new Set<number>();
       for (const item of rawArr) {
@@ -99,7 +115,7 @@ function sanitizeLevels(input: unknown): CompletedLevelsMap {
           typeof item === "number" &&
           Number.isInteger(item) &&
           item >= 1 &&
-          item <= TOTAL_LEVELS_PER_GAME
+          item <= maxLevels
         ) {
           unique.add(item);
         }
@@ -216,7 +232,7 @@ export function completeLevel(
 
 export function getSuggestedLevel(
   gameId: GameId,
-  totalLevels = TOTAL_LEVELS_PER_GAME
+  totalLevels = getTotalLevelsForGame(gameId)
 ): number {
   const completed = getProgress().completedLevels[gameId] ?? [];
   for (let lvl = 1; lvl <= totalLevels; lvl++) {

@@ -847,7 +847,7 @@ function mirrorLevelGeometry(
   };
 }
 
-const NIEVE_TITLES = [
+const NIEVE_TITLES_EASY = [
   "Puente de Hielo",
   "Tobogán Azul",
   "Empujón Mágico",
@@ -860,21 +860,49 @@ const NIEVE_TITLES = [
   "Gran Parque",
 ];
 
-const NIEVE_EMOJIS = ["🌉", "🛷", "❄️", "🧺", "⚖️", "🦘", "🪜", "🧱", "⛰️", "⛄"];
+const NIEVE_TITLES_MEDIUM = [
+  "Túnel Helado",
+  "Doble Muro",
+  "Balancín Alto",
+  "Salto Doble",
+  "Tres Torres",
+  "Embudo Pilar",
+  "Tobogán Esquiva",
+  "Balancín Saltarín",
+  "Isla Central",
+  "Reto Invernal",
+];
 
-export const NIEVE_LEVELS: NieveLevelConfig[] = Array.from({ length: 50 }, (_, idx) => {
+const NIEVE_TITLES_EXPERT = [
+  "Zig-Zag Helado",
+  "Gran Abismo",
+  "Doble Balancín",
+  "Laberinto Nieve",
+  "Tres Islas",
+  "Catapulta Real",
+  "Cuatro Escalones",
+  "Balancín Valle",
+  "Circuito Rebote",
+  "Reino de Hielo",
+];
+
+const NIEVE_EMOJIS_EASY = ["🌉", "🛷", "❄️", "🧺", "⚖️", "🦘", "🪜", "🧱", "⛰️", "⛄"];
+const NIEVE_EMOJIS_MEDIUM = ["🧊", "🧱", "⚖️", "🦘", "🏔️", "🌲", "🛷", "🎪", "🏝️", "🏆"];
+const NIEVE_EMOJIS_EXPERT = ["⚡", "🌌", "⚖️", "🌀", "🏝️", "🚀", "🪜", "🏔️", "🎯", "👑"];
+
+export const NIEVE_LEVELS: NieveLevelConfig[] = Array.from({ length: 150 }, (_, idx) => {
   const level = idx + 1;
-  const world = Math.floor(idx / 10) + 1; // 1..5
+  const world = Math.floor(idx / 10) + 1; // 1..15
+  const tier = level <= 50 ? 1 : level <= 100 ? 2 : 3; // 1: Fácil, 2: Medio (51-100), 3: Experto (101-150)
+  const tierWorld = Math.floor(((level - 1) % 50) / 10) + 1; // 1..5 dentro de cada etapa
   const archetype = idx % 10;
-  const isThreeBalls = level >= 21;
   const isMilestone = level % 10 === 0;
   const shouldMirror = world % 2 === 0 && archetype !== 3 && archetype !== 8;
-  // Huecos súper cortos en Mundo 1 y progresión suave para niños de 4-5 años
-  const gapBoost = (world - 1) * 22;
 
-  const headR = 30;
-  const bodyR = 36;
-  const baseR = 44;
+  // Bolas grandes y amigables en Etapa 1; ligeramente más ágiles en Etapas 2 y 3
+  const headR = tier === 1 ? 30 : tier === 2 ? 27 : 25;
+  const bodyR = tier === 1 ? 36 : tier === 2 ? 33 : 31;
+  const baseR = tier === 1 ? 44 : tier === 2 ? 40 : 38;
 
   let snowballs: SnowballSpec[] = [];
   let platforms: PlatformSpec[] = [];
@@ -882,276 +910,726 @@ export const NIEVE_LEVELS: NieveLevelConfig[] = Array.from({ length: 50 }, (_, i
   let hintStrokes: HintPoint[][] = [];
   let hintText = "Dibuja una línea de hielo para unir las bolas";
 
-  switch (archetype) {
-    case 0: {
-      // Puente de Hielo: colina suave con hueco corto y rampa súper intuitiva
-      const leftX = 245 - gapBoost * 0.45;
-      const rightX = 745 + gapBoost * 0.45;
-      platforms = [
-        { x: leftX, y: 270, w: 280, h: 28, angle: 0.24, kind: "snow" },
-        { x: rightX, y: 405, w: 320, h: 28, angle: 0, kind: "snow" },
-        { x: rightX + 150, y: 340, w: 26, h: 155, kind: "wood" },
-      ];
-      snowballs = isThreeBalls
-        ? [
-            { role: "head", x: leftX - 72, y: 192, radius: headR },
-            { role: "body", x: leftX + 22, y: 214, radius: bodyR },
-            { role: "base", x: rightX + 18, y: 340, radius: baseR },
-          ]
-        : [
-            { role: "head", x: leftX - 45, y: 196, radius: headR },
-            { role: "base", x: rightX + 15, y: 340, radius: baseR },
-          ];
-      hintStrokes = [[{ x: leftX + 115, y: 304 }, { x: rightX - 125, y: 396 }]];
-      hintText = "Dibuja un puente entre las dos montañas";
-      break;
-    }
+  if (tier === 1) {
+    /* ==================== ETAPA 1 (NIVELES 1–50 · FÁCIL) ==================== */
+    const isThreeBalls = level >= 21;
+    const gapBoost = (tierWorld - 1) * 22;
 
-    case 1: {
-      // Tobogán Azul: repisa alta a cuenco gigante abajo
-      platforms = [
-        { x: 225, y: 215, w: 255, h: 26, angle: 0.22, kind: "ice" },
-        { x: 675, y: 495, w: 460, h: 28, kind: "snow" },
-        { x: 905, y: 425, w: 26, h: 165, kind: "wood" },
-        { x: 445, y: 462, w: 22, h: 90, kind: "wood" },
-      ];
-      snowballs = isThreeBalls
-        ? [
-            { role: "head", x: 165, y: 145, radius: headR },
-            { role: "body", x: 590, y: 438, radius: bodyR },
-            { role: "base", x: 765, y: 430, radius: baseR },
-          ]
-        : [
-            { role: "head", x: 185, y: 148, radius: headR },
-            { role: "base", x: 745, y: 430, radius: baseR },
-          ];
-      hintStrokes = [[{ x: 330, y: 245 }, { x: 575, y: 435 }]];
-      hintText = "Dibuja un tobogán para que baje rodando";
-      break;
-    }
-
-    case 2: {
-      // Empujón Mágico: pista de hielo con ligera pendiente o toque para empujar
-      platforms = [
-        { x: 500, y: 470, w: 840, h: 30, angle: 0.04, kind: "ice" },
-        { x: 85, y: 390, w: 26, h: 180, kind: "wood" },
-        { x: 915, y: 405, w: 26, h: 180, kind: "wood" },
-      ];
-      if (world >= 2) {
-        platforms.push({ x: 470, y: 448, w: 44, h: 14, kind: "snow" });
+    switch (archetype) {
+      case 0: {
+        const leftX = 245 - gapBoost * 0.45;
+        const rightX = 745 + gapBoost * 0.45;
+        platforms = [
+          { x: leftX, y: 270, w: 280, h: 28, angle: 0.24, kind: "snow" },
+          { x: rightX, y: 405, w: 320, h: 28, angle: 0, kind: "snow" },
+          { x: rightX + 150, y: 340, w: 26, h: 155, kind: "wood" },
+        ];
+        snowballs = isThreeBalls
+          ? [
+              { role: "head", x: leftX - 72, y: 192, radius: headR },
+              { role: "body", x: leftX + 22, y: 214, radius: bodyR },
+              { role: "base", x: rightX + 18, y: 340, radius: baseR },
+            ]
+          : [
+              { role: "head", x: leftX - 45, y: 196, radius: headR },
+              { role: "base", x: rightX + 15, y: 340, radius: baseR },
+            ];
+        hintStrokes = [[{ x: leftX + 115, y: 304 }, { x: rightX - 125, y: 396 }]];
+        hintText = "Dibuja un puente entre las dos montañas";
+        break;
       }
-      snowballs = isThreeBalls
-        ? [
-            { role: "head", x: 245, y: 402, radius: headR },
-            { role: "body", x: 520, y: 404, radius: bodyR },
-            { role: "base", x: 775, y: 412, radius: baseR },
-          ]
-        : [
-            { role: "head", x: 245, y: 402, radius: headR },
-            { role: "base", x: 765, y: 412, radius: baseR },
-          ];
-      hintStrokes = [
-        [
-          { x: 165, y: 295 },
-          { x: 195, y: 315 },
-        ],
-      ];
-      hintText = "Toca detrás de la bola para soltar una bolita que la empuje";
-      break;
-    }
 
-    case 3: {
-      // Cuna de Nieve: dos colinas enfrentadas — dibuja un puente o cuna abajo
-      const hillY = 230 - (world - 1) * 6;
-      platforms = [
-        { x: 205, y: hillY, w: 250, h: 26, angle: 0.25, kind: "snow" },
-        { x: 795, y: hillY, w: 250, h: 26, angle: -0.25, kind: "snow" },
-        { x: 82, y: hillY - 60, w: 24, h: 120, kind: "wood" },
-        { x: 918, y: hillY - 60, w: 24, h: 120, kind: "wood" },
-      ];
-      snowballs = isThreeBalls
-        ? [
-            { role: "head", x: 185, y: hillY - 66, radius: headR },
-            { role: "body", x: 500, y: 170, radius: bodyR },
-            { role: "base", x: 815, y: hillY - 78, radius: baseR },
-          ]
-        : [
-            { role: "head", x: 185, y: hillY - 66, radius: headR },
-            { role: "base", x: 815, y: hillY - 78, radius: baseR },
-          ];
-      hintStrokes = [
-        [
-          { x: 270, y: 375 },
-          { x: 420, y: 465 },
-          { x: 580, y: 465 },
-          { x: 730, y: 375 },
-        ],
-      ];
-      hintText = "Dibuja una cuna grande abajo para atrapar las bolas";
-      break;
-    }
-
-    case 4: {
-      // Balancín Feliz: toca a la derecha del balancín para inclinarlo hacia el muñeco
-      platforms = [
-        { x: 275, y: 422, w: 62, h: 22, kind: "wood" },
-        { x: 235, y: 362, w: 22, h: 95, kind: "wood" },
-        { x: 765, y: 465, w: 320, h: 28, kind: "snow" },
-        { x: 920, y: 400, w: 26, h: 155, kind: "wood" },
-      ];
-      seesaws = [{ x: 420, y: 390, w: 320, h: 22 }];
-      snowballs = isThreeBalls
-        ? [
-            { role: "head", x: 330, y: 334, radius: headR },
-            { role: "body", x: 700, y: 406, radius: bodyR },
-            { role: "base", x: 825, y: 400, radius: baseR },
-          ]
-        : [
-            { role: "head", x: 330, y: 334, radius: headR },
-            { role: "base", x: 790, y: 400, radius: baseR },
-          ];
-      hintStrokes = [
-        [
-          { x: 525, y: 245 },
-          { x: 550, y: 265 },
-        ],
-      ];
-      hintText = "Toca encima del lado derecho del balancín para bajarlo";
-      break;
-    }
-
-    case 5: {
-      // Salto Elástico: rampa + cama elástica + muro bajito y amable
-      platforms = [
-        { x: 195, y: 210, w: 245, h: 26, angle: 0.26, kind: "ice" },
-        { x: 410, y: 505, w: 195, h: 26, angle: 0.14, kind: "bouncy" },
-        { x: 565, y: 472, w: 26, h: 120 + world * 6, kind: "wood" },
-        { x: 785, y: 505, w: 300, h: 28, kind: "snow" },
-        { x: 930, y: 425, w: 26, h: 185, kind: "wood" },
-      ];
-      snowballs = isThreeBalls
-        ? [
-            { role: "head", x: 135, y: 126, radius: headR },
-            { role: "body", x: 235, y: 162, radius: bodyR },
-            { role: "base", x: 800, y: 440, radius: baseR },
-          ]
-        : [
-            { role: "head", x: 160, y: 136, radius: headR },
-            { role: "base", x: 795, y: 440, radius: baseR },
-          ];
-      hintStrokes = [[{ x: 300, y: 245 }, { x: 645, y: 380 }]];
-      hintText = "Dibuja un puente por encima de la pared o salta en el trampolín";
-      break;
-    }
-
-    case 6: {
-      // Escalera Helada: 3 escalones con puentes cortos
-      platforms = [
-        { x: 190, y: 195, w: 220, h: 24, angle: 0.22, kind: "snow" },
-        { x: 495, y: 335, w: 230, h: 24, angle: 0.2, kind: "ice" },
-        { x: 800, y: 485, w: 270, h: 28, kind: "snow" },
-        { x: 930, y: 420, w: 26, h: 155, kind: "wood" },
-      ];
-      snowballs = isThreeBalls
-        ? [
-            { role: "head", x: 150, y: 126, radius: headR },
-            { role: "body", x: 475, y: 272, radius: bodyR },
-            { role: "base", x: 825, y: 420, radius: baseR },
-          ]
-        : [
-            { role: "head", x: 150, y: 126, radius: headR },
-            { role: "base", x: 820, y: 420, radius: baseR },
-          ];
-      hintStrokes = [
-        [{ x: 280, y: 220 }, { x: 410, y: 315 }],
-        [{ x: 590, y: 360 }, { x: 700, y: 470 }],
-      ];
-      hintText = "Dibuja dos rampitas para bajar las escaleras";
-      break;
-    }
-
-    case 7: {
-      // Sobre el Muro: rampa alta + pared bajita en medio
-      platforms = [
-        { x: 205, y: 245, w: 240, h: 26, angle: 0.22, kind: "snow" },
-        { x: 515, y: 468, w: 28, h: 135, kind: "wood" },
-        { x: 500, y: 535, w: 860, h: 28, kind: "snow" },
-        { x: 82, y: 450, w: 26, h: 190, kind: "wood" },
-        { x: 918, y: 450, w: 26, h: 190, kind: "wood" },
-      ];
-      if (world >= 2) {
-        platforms.push({ x: 365, y: 515, w: 145, h: 22, angle: 0.08, kind: "bouncy" });
+      case 1: {
+        platforms = [
+          { x: 225, y: 215, w: 255, h: 26, angle: 0.22, kind: "ice" },
+          { x: 675, y: 495, w: 460, h: 28, kind: "snow" },
+          { x: 905, y: 425, w: 26, h: 165, kind: "wood" },
+          { x: 445, y: 462, w: 22, h: 90, kind: "wood" },
+        ];
+        snowballs = isThreeBalls
+          ? [
+              { role: "head", x: 165, y: 145, radius: headR },
+              { role: "body", x: 590, y: 438, radius: bodyR },
+              { role: "base", x: 765, y: 430, radius: baseR },
+            ]
+          : [
+              { role: "head", x: 185, y: 148, radius: headR },
+              { role: "base", x: 745, y: 430, radius: baseR },
+            ];
+        hintStrokes = [[{ x: 330, y: 245 }, { x: 575, y: 435 }]];
+        hintText = "Dibuja un tobogán para que baje rodando";
+        break;
       }
-      snowballs = isThreeBalls
-        ? [
-            { role: "head", x: 165, y: 175, radius: headR },
-            { role: "body", x: 660, y: 476, radius: bodyR },
-            { role: "base", x: 810, y: 470, radius: baseR },
-          ]
-        : [
-            { role: "head", x: 165, y: 175, radius: headR },
-            { role: "base", x: 765, y: 470, radius: baseR },
-          ];
-      hintStrokes = [[{ x: 310, y: 274 }, { x: 655, y: 410 }]];
-      hintText = "Dibuja una rampa por encima de la pared";
-      break;
-    }
 
-    case 8: {
-      // Doble Colina: 2 colinas y una gran plataforma central con bordes protectores
-      platforms = [
-        { x: 195, y: 235, w: 235, h: 26, angle: 0.24, kind: "snow" },
-        { x: 805, y: 235, w: 235, h: 26, angle: -0.24, kind: "snow" },
-        { x: 500, y: 500, w: 360, h: 28, kind: "snow" },
-        { x: 325, y: 465, w: 22, h: 90, kind: "wood" },
-        { x: 675, y: 465, w: 22, h: 90, kind: "wood" },
-      ];
-      snowballs = isThreeBalls
-        ? [
-            { role: "head", x: 175, y: 168, radius: headR },
-            { role: "body", x: 825, y: 162, radius: bodyR },
-            { role: "base", x: 500, y: 432, radius: baseR },
-          ]
-        : [
-            { role: "head", x: 175, y: 168, radius: headR },
-            { role: "base", x: 500, y: 432, radius: baseR },
-          ];
-      hintStrokes = isThreeBalls
-        ? [
-            [{ x: 295, y: 265 }, { x: 425, y: 410 }],
-            [{ x: 705, y: 265 }, { x: 575, y: 410 }],
-          ]
-        : [[{ x: 295, y: 265 }, { x: 445, y: 425 }]];
-      hintText = "Dibuja rampas hacia el centro para juntarlas";
-      break;
-    }
+      case 2: {
+        platforms = [
+          { x: 500, y: 470, w: 840, h: 30, angle: 0.04, kind: "ice" },
+          { x: 85, y: 390, w: 26, h: 180, kind: "wood" },
+          { x: 915, y: 405, w: 26, h: 180, kind: "wood" },
+        ];
+        if (tierWorld >= 2) {
+          platforms.push({ x: 470, y: 448, w: 44, h: 14, kind: "snow" });
+        }
+        snowballs = isThreeBalls
+          ? [
+              { role: "head", x: 245, y: 402, radius: headR },
+              { role: "body", x: 520, y: 404, radius: bodyR },
+              { role: "base", x: 775, y: 412, radius: baseR },
+            ]
+          : [
+              { role: "head", x: 245, y: 402, radius: headR },
+              { role: "base", x: 765, y: 412, radius: baseR },
+            ];
+        hintStrokes = [[{ x: 165, y: 295 }, { x: 195, y: 315 }]];
+        hintText = "Toca detrás de la bola para soltar una bolita que la empuje";
+        break;
+      }
 
-    default: {
-      // Caso 9 — Gran Parque (Niveles 10, 20, 30, 40, 50)
-      platforms = [
-        { x: 185, y: 205, w: 220, h: 26, angle: 0.24, kind: "ice" },
-        { x: 815, y: 220, w: 220, h: 26, angle: -0.24, kind: "ice" },
-        { x: 500, y: 515, w: 410, h: 28, kind: "snow" },
-        { x: 300, y: 472, w: 24, h: 105, kind: "wood" },
-        { x: 700, y: 472, w: 24, h: 105, kind: "wood" },
-      ];
-      seesaws = [{ x: 500, y: 345, w: 260, h: 20 }];
-      snowballs = isThreeBalls
-        ? [
-            { role: "head", x: 155, y: 138, radius: headR },
-            { role: "body", x: 845, y: 150, radius: bodyR },
-            { role: "base", x: 500, y: 448, radius: baseR },
-          ]
-        : [
-            { role: "head", x: 155, y: 138, radius: headR },
-            { role: "base", x: 500, y: 448, radius: baseR },
-          ];
-      hintStrokes = [
-        [{ x: 280, y: 235 }, { x: 420, y: 355 }],
-        [{ x: 720, y: 250 }, { x: 580, y: 355 }],
-      ];
-      hintText = "Dibuja rampas para reunir todo el muñeco abajo";
-      break;
+      case 3: {
+        const hillY = 230 - (tierWorld - 1) * 6;
+        platforms = [
+          { x: 205, y: hillY, w: 250, h: 26, angle: 0.25, kind: "snow" },
+          { x: 795, y: hillY, w: 250, h: 26, angle: -0.25, kind: "snow" },
+          { x: 82, y: hillY - 60, w: 24, h: 120, kind: "wood" },
+          { x: 918, y: hillY - 60, w: 24, h: 120, kind: "wood" },
+        ];
+        snowballs = isThreeBalls
+          ? [
+              { role: "head", x: 185, y: hillY - 66, radius: headR },
+              { role: "body", x: 500, y: 170, radius: bodyR },
+              { role: "base", x: 815, y: hillY - 78, radius: baseR },
+            ]
+          : [
+              { role: "head", x: 185, y: hillY - 66, radius: headR },
+              { role: "base", x: 815, y: hillY - 78, radius: baseR },
+            ];
+        hintStrokes = [
+          [
+            { x: 270, y: 375 },
+            { x: 420, y: 465 },
+            { x: 580, y: 465 },
+            { x: 730, y: 375 },
+          ],
+        ];
+        hintText = "Dibuja una cuna grande abajo para atrapar las bolas";
+        break;
+      }
+
+      case 4: {
+        platforms = [
+          { x: 275, y: 422, w: 62, h: 22, kind: "wood" },
+          { x: 235, y: 362, w: 22, h: 95, kind: "wood" },
+          { x: 765, y: 465, w: 320, h: 28, kind: "snow" },
+          { x: 920, y: 400, w: 26, h: 155, kind: "wood" },
+        ];
+        seesaws = [{ x: 420, y: 390, w: 320, h: 22 }];
+        snowballs = isThreeBalls
+          ? [
+              { role: "head", x: 330, y: 334, radius: headR },
+              { role: "body", x: 700, y: 406, radius: bodyR },
+              { role: "base", x: 825, y: 400, radius: baseR },
+            ]
+          : [
+              { role: "head", x: 330, y: 334, radius: headR },
+              { role: "base", x: 790, y: 400, radius: baseR },
+            ];
+        hintStrokes = [[{ x: 525, y: 245 }, { x: 550, y: 265 }]];
+        hintText = "Toca encima del lado derecho del balancín para bajarlo";
+        break;
+      }
+
+      case 5: {
+        platforms = [
+          { x: 195, y: 210, w: 245, h: 26, angle: 0.26, kind: "ice" },
+          { x: 410, y: 505, w: 195, h: 26, angle: 0.14, kind: "bouncy" },
+          { x: 565, y: 472, w: 26, h: 120 + tierWorld * 6, kind: "wood" },
+          { x: 785, y: 505, w: 300, h: 28, kind: "snow" },
+          { x: 930, y: 425, w: 26, h: 185, kind: "wood" },
+        ];
+        snowballs = isThreeBalls
+          ? [
+              { role: "head", x: 135, y: 126, radius: headR },
+              { role: "body", x: 235, y: 162, radius: bodyR },
+              { role: "base", x: 800, y: 440, radius: baseR },
+            ]
+          : [
+              { role: "head", x: 160, y: 136, radius: headR },
+              { role: "base", x: 795, y: 440, radius: baseR },
+            ];
+        hintStrokes = [[{ x: 300, y: 245 }, { x: 645, y: 380 }]];
+        hintText = "Dibuja un puente por encima de la pared o salta en el trampolín";
+        break;
+      }
+
+      case 6: {
+        platforms = [
+          { x: 190, y: 195, w: 220, h: 24, angle: 0.22, kind: "snow" },
+          { x: 495, y: 335, w: 230, h: 24, angle: 0.2, kind: "ice" },
+          { x: 800, y: 485, w: 270, h: 28, kind: "snow" },
+          { x: 930, y: 420, w: 26, h: 155, kind: "wood" },
+        ];
+        snowballs = isThreeBalls
+          ? [
+              { role: "head", x: 150, y: 126, radius: headR },
+              { role: "body", x: 475, y: 272, radius: bodyR },
+              { role: "base", x: 825, y: 420, radius: baseR },
+            ]
+          : [
+              { role: "head", x: 150, y: 126, radius: headR },
+              { role: "base", x: 820, y: 420, radius: baseR },
+            ];
+        hintStrokes = [
+          [{ x: 280, y: 220 }, { x: 410, y: 315 }],
+          [{ x: 590, y: 360 }, { x: 700, y: 470 }],
+        ];
+        hintText = "Dibuja dos rampitas para bajar las escaleras";
+        break;
+      }
+
+      case 7: {
+        platforms = [
+          { x: 205, y: 245, w: 240, h: 26, angle: 0.22, kind: "snow" },
+          { x: 515, y: 468, w: 28, h: 135, kind: "wood" },
+          { x: 500, y: 535, w: 860, h: 28, kind: "snow" },
+          { x: 82, y: 450, w: 26, h: 190, kind: "wood" },
+          { x: 918, y: 450, w: 26, h: 190, kind: "wood" },
+        ];
+        if (tierWorld >= 2) {
+          platforms.push({ x: 365, y: 515, w: 145, h: 22, angle: 0.08, kind: "bouncy" });
+        }
+        snowballs = isThreeBalls
+          ? [
+              { role: "head", x: 165, y: 175, radius: headR },
+              { role: "body", x: 660, y: 476, radius: bodyR },
+              { role: "base", x: 810, y: 470, radius: baseR },
+            ]
+          : [
+              { role: "head", x: 165, y: 175, radius: headR },
+              { role: "base", x: 765, y: 470, radius: baseR },
+            ];
+        hintStrokes = [[{ x: 310, y: 274 }, { x: 655, y: 410 }]];
+        hintText = "Dibuja una rampa por encima de la pared";
+        break;
+      }
+
+      case 8: {
+        platforms = [
+          { x: 195, y: 235, w: 235, h: 26, angle: 0.24, kind: "snow" },
+          { x: 805, y: 235, w: 235, h: 26, angle: -0.24, kind: "snow" },
+          { x: 500, y: 500, w: 360, h: 28, kind: "snow" },
+          { x: 325, y: 465, w: 22, h: 90, kind: "wood" },
+          { x: 675, y: 465, w: 22, h: 90, kind: "wood" },
+        ];
+        snowballs = isThreeBalls
+          ? [
+              { role: "head", x: 175, y: 168, radius: headR },
+              { role: "body", x: 825, y: 162, radius: bodyR },
+              { role: "base", x: 500, y: 432, radius: baseR },
+            ]
+          : [
+              { role: "head", x: 175, y: 168, radius: headR },
+              { role: "base", x: 500, y: 432, radius: baseR },
+            ];
+        hintStrokes = isThreeBalls
+          ? [
+              [{ x: 295, y: 265 }, { x: 425, y: 410 }],
+              [{ x: 705, y: 265 }, { x: 575, y: 410 }],
+            ]
+          : [[{ x: 295, y: 265 }, { x: 445, y: 425 }]];
+        hintText = "Dibuja rampas hacia el centro para juntarlas";
+        break;
+      }
+
+      default: {
+        platforms = [
+          { x: 185, y: 205, w: 220, h: 26, angle: 0.24, kind: "ice" },
+          { x: 815, y: 220, w: 220, h: 26, angle: -0.24, kind: "ice" },
+          { x: 500, y: 515, w: 410, h: 28, kind: "snow" },
+          { x: 300, y: 472, w: 24, h: 105, kind: "wood" },
+          { x: 700, y: 472, w: 24, h: 105, kind: "wood" },
+        ];
+        seesaws = [{ x: 500, y: 345, w: 260, h: 20 }];
+        snowballs = isThreeBalls
+          ? [
+              { role: "head", x: 155, y: 138, radius: headR },
+              { role: "body", x: 845, y: 150, radius: bodyR },
+              { role: "base", x: 500, y: 448, radius: baseR },
+            ]
+          : [
+              { role: "head", x: 155, y: 138, radius: headR },
+              { role: "base", x: 500, y: 448, radius: baseR },
+            ];
+        hintStrokes = [
+          [{ x: 280, y: 235 }, { x: 420, y: 355 }],
+          [{ x: 720, y: 250 }, { x: 580, y: 355 }],
+        ];
+        hintText = "Dibuja rampas para reunir todo el muñeco abajo";
+        break;
+      }
+    }
+  } else if (tier === 2) {
+    /* ==================== ETAPA 2 (NIVELES 51–100 · MEDIO) ==================== */
+    const extraChallenge = (tierWorld - 1) * 14;
+
+    switch (archetype) {
+      case 0: {
+        // Túnel Helado: techo de hielo colgante en el medio que obliga a pasar por debajo
+        platforms = [
+          { x: 185, y: 245, w: 220, h: 26, angle: 0.22, kind: "snow" },
+          { x: 505, y: 235 + extraChallenge * 0.4, w: 185, h: 30, kind: "ice" },
+          { x: 815, y: 455, w: 270, h: 28, kind: "snow" },
+          { x: 942, y: 385, w: 24, h: 165, kind: "wood" },
+        ];
+        snowballs = [
+          { role: "head", x: 130, y: 175, radius: headR },
+          { role: "body", x: 215, y: 192, radius: bodyR },
+          { role: "base", x: 830, y: 396, radius: baseR },
+        ];
+        hintStrokes = [
+          [
+            { x: 280, y: 275 },
+            { x: 495, y: 385 },
+            { x: 705, y: 445 },
+          ],
+        ];
+        hintText = "Dibuja una curva por debajo del bloque de hielo";
+        break;
+      }
+
+      case 1: {
+        // Doble Muro: dos paredes escalonadas en el suelo
+        platforms = [
+          { x: 175, y: 215, w: 210, h: 26, angle: 0.22, kind: "ice" },
+          { x: 500, y: 538, w: 860, h: 26, kind: "snow" },
+          { x: 82, y: 455, w: 24, h: 185, kind: "wood" },
+          { x: 918, y: 455, w: 24, h: 185, kind: "wood" },
+          { x: 415, y: 468, w: 24, h: 120 + extraChallenge * 0.5, kind: "wood" },
+          { x: 605, y: 450, w: 24, h: 155 + extraChallenge * 0.5, kind: "wood" },
+        ];
+        snowballs = [
+          { role: "head", x: 135, y: 150, radius: headR },
+          { role: "body", x: 510, y: 486, radius: bodyR },
+          { role: "base", x: 805, y: 480, radius: baseR },
+        ];
+        hintStrokes = [
+          [{ x: 268, y: 242 }, { x: 705, y: 350 }],
+          [{ x: 450, y: 405 }, { x: 675, y: 385 }],
+        ];
+        hintText = "Dibuja puentes largos por encima de las paredes";
+        break;
+      }
+
+      case 2: {
+        // Balancín Alto: colina alta -> balancín central -> plataforma destino
+        platforms = [
+          { x: 165, y: 185, w: 205, h: 24, angle: 0.22, kind: "snow" },
+          { x: 815, y: 470, w: 270, h: 28, kind: "snow" },
+          { x: 942, y: 400, w: 24, h: 165, kind: "wood" },
+        ];
+        seesaws = [{ x: 485, y: 350, w: 265, h: 22 }];
+        snowballs = [
+          { role: "head", x: 130, y: 122, radius: headR },
+          { role: "body", x: 435, y: 295, radius: bodyR },
+          { role: "base", x: 830, y: 412, radius: baseR },
+        ];
+        hintStrokes = [
+          [{ x: 255, y: 208 }, { x: 390, y: 285 }],
+          [{ x: 590, y: 380 }, { x: 710, y: 458 }],
+        ];
+        hintText = "Guía la bola hacia el balancín y conecta con el otro lado";
+        break;
+      }
+
+      case 3: {
+        // Salto Doble: dos camas elásticas con un muro en medio
+        platforms = [
+          { x: 165, y: 195, w: 200, h: 24, angle: 0.24, kind: "ice" },
+          { x: 335, y: 510, w: 155, h: 24, angle: 0.16, kind: "bouncy" },
+          { x: 465, y: 468, w: 24, h: 130 + extraChallenge * 0.4, kind: "wood" },
+          { x: 595, y: 510, w: 155, h: 24, angle: 0.14, kind: "bouncy" },
+          { x: 825, y: 480, w: 240, h: 28, kind: "snow" },
+          { x: 938, y: 405, w: 24, h: 175, kind: "wood" },
+        ];
+        snowballs = [
+          { role: "head", x: 120, y: 128, radius: headR },
+          { role: "body", x: 200, y: 150, radius: bodyR },
+          { role: "base", x: 835, y: 422, radius: baseR },
+        ];
+        hintStrokes = [[{ x: 250, y: 222 }, { x: 735, y: 395 }]];
+        hintText = "Salta con los trampolines o tiende un puente alto";
+        break;
+      }
+
+      case 4: {
+        // Tres Torres: 3 plataformas independientes a distintas alturas
+        platforms = [
+          { x: 165, y: 185, w: 185, h: 24, angle: 0.2, kind: "snow" },
+          { x: 495, y: 295, w: 185, h: 24, angle: 0.16, kind: "ice" },
+          { x: 825, y: 485, w: 245, h: 28, kind: "snow" },
+          { x: 940, y: 415, w: 24, h: 165, kind: "wood" },
+          { x: 660, y: 445, w: 22, h: 115, kind: "wood" },
+        ];
+        snowballs = [
+          { role: "head", x: 135, y: 125, radius: headR },
+          { role: "body", x: 480, y: 238, radius: bodyR },
+          { role: "base", x: 840, y: 428, radius: baseR },
+        ];
+        hintStrokes = [
+          [{ x: 248, y: 206 }, { x: 415, y: 284 }],
+          [{ x: 575, y: 316 }, { x: 735, y: 412 }],
+        ];
+        hintText = "Conecta las tres torres pasando por encima del muro";
+        break;
+      }
+
+      case 5: {
+        // Embudo con Pilar: dos colinas enfrentadas y un pilar central divisor
+        platforms = [
+          { x: 175, y: 205, w: 205, h: 26, angle: 0.24, kind: "snow" },
+          { x: 825, y: 205, w: 205, h: 26, angle: -0.24, kind: "snow" },
+          { x: 500, y: 345, w: 28, h: 110 + extraChallenge * 0.4, kind: "wood" },
+          { x: 500, y: 520, w: 340, h: 28, kind: "snow" },
+          { x: 335, y: 480, w: 22, h: 100, kind: "wood" },
+          { x: 665, y: 480, w: 22, h: 100, kind: "wood" },
+        ];
+        snowballs = [
+          { role: "head", x: 150, y: 140, radius: headR },
+          { role: "body", x: 850, y: 135, radius: bodyR },
+          { role: "base", x: 500, y: 460, radius: baseR },
+        ];
+        hintStrokes = [
+          [{ x: 265, y: 235 }, { x: 415, y: 435 }],
+          [{ x: 735, y: 235 }, { x: 585, y: 435 }],
+        ];
+        hintText = "Esquiva el pilar del centro con dos rampas";
+        break;
+      }
+
+      case 6: {
+        // Tobogán Esquiva: rampa alta con un deflector inclinado en medio
+        platforms = [
+          { x: 175, y: 180, w: 210, h: 24, angle: 0.22, kind: "ice" },
+          { x: 465, y: 315, w: 135, h: 24, angle: -0.28, kind: "wood" },
+          { x: 745, y: 505, w: 360, h: 28, kind: "snow" },
+          { x: 920, y: 430, w: 24, h: 175, kind: "wood" },
+          { x: 565, y: 472, w: 22, h: 85, kind: "wood" },
+        ];
+        snowballs = [
+          { role: "head", x: 135, y: 118, radius: headR },
+          { role: "body", x: 655, y: 452, radius: bodyR },
+          { role: "base", x: 805, y: 446, radius: baseR },
+        ];
+        hintStrokes = [[{ x: 265, y: 205 }, { x: 650, y: 415 }]];
+        hintText = "Salta por encima del obstáculo de madera con una rampa larga";
+        break;
+      }
+
+      case 7: {
+        // Balancín Saltarín: balancín a la izquierda + cama elástica + repisa alta a la derecha
+        platforms = [
+          { x: 170, y: 418, w: 54, h: 20, kind: "wood" },
+          { x: 132, y: 362, w: 22, h: 90, kind: "wood" },
+          { x: 565, y: 515, w: 165, h: 24, angle: 0.14, kind: "bouncy" },
+          { x: 825, y: 435, w: 240, h: 26, kind: "snow" },
+          { x: 938, y: 362, w: 24, h: 165, kind: "wood" },
+        ];
+        seesaws = [{ x: 305, y: 385, w: 280, h: 22 }];
+        snowballs = [
+          { role: "head", x: 225, y: 332, radius: headR },
+          { role: "body", x: 765, y: 382, radius: bodyR },
+          { role: "base", x: 855, y: 376, radius: baseR },
+        ];
+        hintStrokes = [
+          [{ x: 405, y: 245 }, { x: 430, y: 265 }],
+          [{ x: 445, y: 412 }, { x: 725, y: 430 }],
+        ];
+        hintText = "Inclina el balancín y une el camino hasta la derecha";
+        break;
+      }
+
+      case 8: {
+        // Isla Central: hueco muy ancho con pequeña isla flotante de hielo en el centro
+        platforms = [
+          { x: 155, y: 235, w: 195, h: 26, angle: 0.22, kind: "snow" },
+          { x: 500, y: 365, w: 120, h: 24, angle: 0.1, kind: "ice" },
+          { x: 845, y: 475, w: 225, h: 28, kind: "snow" },
+          { x: 948, y: 405, w: 24, h: 165, kind: "wood" },
+        ];
+        snowballs = [
+          { role: "head", x: 120, y: 170, radius: headR },
+          { role: "body", x: 500, y: 312, radius: bodyR },
+          { role: "base", x: 855, y: 418, radius: baseR },
+        ];
+        hintStrokes = [
+          [{ x: 240, y: 258 }, { x: 448, y: 356 }],
+          [{ x: 552, y: 374 }, { x: 745, y: 465 }],
+        ];
+        hintText = "Dibuja dos puentes apoyándote en la isla central";
+        break;
+      }
+
+      default: {
+        // Reto Invernal (60, 70, 80, 90, 100)
+        platforms = [
+          { x: 165, y: 190, w: 195, h: 24, angle: 0.24, kind: "ice" },
+          { x: 835, y: 190, w: 195, h: 24, angle: -0.24, kind: "ice" },
+          { x: 500, y: 235, w: 110, h: 24, kind: "wood" },
+          { x: 500, y: 525, w: 350, h: 28, kind: "snow" },
+          { x: 330, y: 482, w: 22, h: 105, kind: "wood" },
+          { x: 670, y: 482, w: 22, h: 105, kind: "wood" },
+        ];
+        seesaws = [{ x: 500, y: 365, w: 250, h: 20 }];
+        snowballs = [
+          { role: "head", x: 135, y: 126, radius: headR },
+          { role: "body", x: 865, y: 122, radius: bodyR },
+          { role: "base", x: 500, y: 468, radius: baseR },
+        ];
+        hintStrokes = [
+          [{ x: 252, y: 218 }, { x: 420, y: 345 }],
+          [{ x: 748, y: 218 }, { x: 580, y: 345 }],
+        ];
+        hintText = "Reúne las tres bolas esquivando el bloque superior";
+        break;
+      }
+    }
+  } else {
+    /* ==================== ETAPA 3 (NIVELES 101–150 · EXPERTO) ==================== */
+    const expertShift = (tierWorld - 1) * 12;
+
+    switch (archetype) {
+      case 0: {
+        // Zig-Zag Helado: izquierda -> derecha -> abajo izquierda
+        platforms = [
+          { x: 190, y: 165, w: 210, h: 24, angle: 0.24, kind: "ice" },
+          { x: 785, y: 315, w: 230, h: 24, angle: -0.24, kind: "ice" },
+          { x: 905, y: 240, w: 24, h: 145, kind: "wood" },
+          { x: 265, y: 515, w: 340, h: 28, kind: "snow" },
+          { x: 100, y: 445, w: 24, h: 160, kind: "wood" },
+          { x: 430, y: 482, w: 22, h: 85, kind: "wood" },
+        ];
+        snowballs = [
+          { role: "head", x: 145, y: 105, radius: headR },
+          { role: "body", x: 810, y: 255, radius: bodyR },
+          { role: "base", x: 215, y: 460, radius: baseR },
+        ];
+        hintStrokes = [
+          [{ x: 285, y: 192 }, { x: 690, y: 325 }],
+          [{ x: 675, y: 345 }, { x: 350, y: 455 }],
+        ];
+        hintText = "Dibuja un tobogán en zig-zag de arriba a derecha y abajo";
+        break;
+      }
+
+      case 1: {
+        // Gran Abismo: muro aéreo en medio del hueco
+        platforms = [
+          { x: 150, y: 205, w: 185, h: 24, angle: 0.22, kind: "snow" },
+          { x: 500, y: 285 + expertShift * 0.4, w: 26, h: 130, kind: "wood" },
+          { x: 845, y: 455, w: 220, h: 28, kind: "snow" },
+          { x: 948, y: 385, w: 24, h: 165, kind: "wood" },
+        ];
+        snowballs = [
+          { role: "head", x: 105, y: 142, radius: headR },
+          { role: "body", x: 182, y: 160, radius: bodyR },
+          { role: "base", x: 855, y: 400, radius: baseR },
+        ];
+        hintStrokes = [
+          [
+            { x: 235, y: 228 },
+            { x: 485, y: 405 },
+            { x: 750, y: 448 },
+          ],
+        ];
+        hintText = "Pasa por debajo de la pared flotante con un puente curvo";
+        break;
+      }
+
+      case 2: {
+        // Doble Balancín en cascada
+        platforms = [
+          { x: 145, y: 175, w: 165, h: 24, angle: 0.22, kind: "ice" },
+          { x: 845, y: 505, w: 220, h: 28, kind: "snow" },
+          { x: 948, y: 432, w: 24, h: 165, kind: "wood" },
+        ];
+        seesaws = [
+          { x: 355, y: 305, w: 215, h: 20 },
+          { x: 625, y: 410, w: 215, h: 20 },
+        ];
+        snowballs = [
+          { role: "head", x: 115, y: 118, radius: headR },
+          { role: "body", x: 585, y: 358, radius: bodyR },
+          { role: "base", x: 855, y: 450, radius: baseR },
+        ];
+        hintStrokes = [
+          [{ x: 220, y: 196 }, { x: 315, y: 280 }],
+          [{ x: 445, y: 332 }, { x: 560, y: 392 }],
+          [{ x: 715, y: 435 }, { x: 775, y: 492 }],
+        ];
+        hintText = "Conecta los dos balancines hasta la base del muñeco";
+        break;
+      }
+
+      case 3: {
+        // Laberinto de Nieve: techo colgante a la izquierda + muro alto a la derecha
+        platforms = [
+          { x: 155, y: 215, w: 185, h: 24, angle: 0.22, kind: "snow" },
+          { x: 395, y: 215, w: 155, h: 28, kind: "ice" },
+          { x: 625, y: 445, w: 26, h: 165, kind: "wood" },
+          { x: 500, y: 540, w: 860, h: 26, kind: "snow" },
+          { x: 82, y: 455, w: 24, h: 190, kind: "wood" },
+          { x: 918, y: 455, w: 24, h: 190, kind: "wood" },
+          { x: 485, y: 518, w: 150, h: 22, angle: 0.14, kind: "bouncy" },
+        ];
+        snowballs = [
+          { role: "head", x: 120, y: 154, radius: headR },
+          { role: "body", x: 720, y: 492, radius: bodyR },
+          { role: "base", x: 830, y: 486, radius: baseR },
+        ];
+        hintStrokes = [
+          [
+            { x: 240, y: 240 },
+            { x: 430, y: 350 },
+            { x: 700, y: 345 },
+          ],
+        ];
+        hintText = "Baja bajo el hielo y salta por encima del muro";
+        break;
+      }
+
+      case 4: {
+        // Tres Islas Flotantes con dos obstáculos intermedios
+        platforms = [
+          { x: 155, y: 185, w: 180, h: 24, angle: 0.24, kind: "ice" },
+          { x: 845, y: 185, w: 180, h: 24, angle: -0.24, kind: "ice" },
+          { x: 350, y: 335, w: 92, h: 24, angle: -0.25, kind: "wood" },
+          { x: 650, y: 335, w: 92, h: 24, angle: 0.25, kind: "wood" },
+          { x: 500, y: 515, w: 300, h: 28, kind: "snow" },
+          { x: 355, y: 478, w: 22, h: 95, kind: "wood" },
+          { x: 645, y: 478, w: 22, h: 95, kind: "wood" },
+        ];
+        snowballs = [
+          { role: "head", x: 130, y: 124, radius: headR },
+          { role: "body", x: 870, y: 120, radius: bodyR },
+          { role: "base", x: 500, y: 460, radius: baseR },
+        ];
+        hintStrokes = [
+          [{ x: 235, y: 210 }, { x: 455, y: 420 }],
+          [{ x: 765, y: 210 }, { x: 545, y: 420 }],
+        ];
+        hintText = "Traza dos toboganes pasando sobre los obstáculos hacia el centro";
+        break;
+      }
+
+      case 5: {
+        // Catapulta Real: muro alto en el centro con trampolín y plataforma elevada
+        platforms = [
+          { x: 150, y: 215, w: 180, h: 24, angle: 0.26, kind: "ice" },
+          { x: 315, y: 512, w: 165, h: 24, angle: 0.18, kind: "bouncy" },
+          { x: 495, y: 435, w: 26, h: 195, kind: "wood" },
+          { x: 805, y: 395, w: 250, h: 26, kind: "snow" },
+          { x: 925, y: 325, w: 24, h: 165, kind: "wood" },
+        ];
+        snowballs = [
+          { role: "head", x: 105, y: 148, radius: headR },
+          { role: "body", x: 735, y: 344, radius: bodyR },
+          { role: "base", x: 840, y: 338, radius: baseR },
+        ];
+        hintStrokes = [[{ x: 232, y: 242 }, { x: 695, y: 350 }]];
+        hintText = "Usa un gran puente alto o el trampolín para superar el muro";
+        break;
+      }
+
+      case 6: {
+        // Cuatro Escalones en cascada con 3 bolas repartidas
+        platforms = [
+          { x: 135, y: 165, w: 155, h: 22, angle: 0.2, kind: "snow" },
+          { x: 375, y: 275, w: 155, h: 22, angle: 0.18, kind: "ice" },
+          { x: 615, y: 385, w: 155, h: 22, angle: 0.16, kind: "ice" },
+          { x: 845, y: 505, w: 210, h: 28, kind: "snow" },
+          { x: 945, y: 435, w: 24, h: 160, kind: "wood" },
+        ];
+        snowballs = [
+          { role: "head", x: 112, y: 110, radius: headR },
+          { role: "body", x: 365, y: 222, radius: bodyR },
+          { role: "base", x: 855, y: 450, radius: baseR },
+        ];
+        hintStrokes = [
+          [{ x: 205, y: 185 }, { x: 310, y: 262 }],
+          [{ x: 445, y: 295 }, { x: 550, y: 372 }],
+          [{ x: 685, y: 405 }, { x: 760, y: 492 }],
+        ];
+        hintText = "Une todos los escalones para bajar en cascada";
+        break;
+      }
+
+      case 7: {
+        // Balancín Valle: balancín alto sobre dos suelos separados por un hueco
+        platforms = [
+          { x: 165, y: 185, w: 185, h: 24, angle: 0.24, kind: "snow" },
+          { x: 835, y: 185, w: 185, h: 24, angle: -0.24, kind: "snow" },
+          { x: 235, y: 515, w: 220, h: 26, kind: "snow" },
+          { x: 765, y: 515, w: 220, h: 26, kind: "snow" },
+          { x: 130, y: 450, w: 24, h: 145, kind: "wood" },
+          { x: 870, y: 450, w: 24, h: 145, kind: "wood" },
+        ];
+        seesaws = [{ x: 500, y: 325, w: 220, h: 20 }];
+        snowballs = [
+          { role: "head", x: 135, y: 122, radius: headR },
+          { role: "body", x: 865, y: 118, radius: bodyR },
+          { role: "base", x: 765, y: 460, radius: baseR },
+        ];
+        hintStrokes = [
+          [{ x: 248, y: 212 }, { x: 420, y: 305 }],
+          [{ x: 320, y: 505 }, { x: 680, y: 505 }],
+        ];
+        hintText = "Cierra el hueco inferior con un puente para juntar el muñeco";
+        break;
+      }
+
+      case 8: {
+        // Circuito Rebote: rampa + cama elástica + muro alto + techo deflector
+        platforms = [
+          { x: 155, y: 190, w: 185, h: 24, angle: 0.25, kind: "ice" },
+          { x: 365, y: 505, w: 165, h: 24, angle: 0.16, kind: "bouncy" },
+          { x: 555, y: 445, w: 26, h: 175, kind: "wood" },
+          { x: 555, y: 165, w: 135, h: 24, angle: 0.18, kind: "ice" },
+          { x: 815, y: 505, w: 260, h: 28, kind: "snow" },
+          { x: 938, y: 425, w: 24, h: 180, kind: "wood" },
+        ];
+        snowballs = [
+          { role: "head", x: 112, y: 126, radius: headR },
+          { role: "body", x: 192, y: 146, radius: bodyR },
+          { role: "base", x: 830, y: 450, radius: baseR },
+        ];
+        hintStrokes = [[{ x: 240, y: 216 }, { x: 725, y: 360 }]];
+        hintText = "Pasa entre el techo y el muro con una rampa o un gran salto";
+        break;
+      }
+
+      default: {
+        // Gran Final del Reino de Hielo (110, 120, 130, 140, 150)
+        platforms = [
+          { x: 145, y: 175, w: 175, h: 24, angle: 0.25, kind: "ice" },
+          { x: 855, y: 175, w: 175, h: 24, angle: -0.25, kind: "ice" },
+          { x: 345, y: 315, w: 85, h: 22, angle: -0.22, kind: "wood" },
+          { x: 655, y: 315, w: 85, h: 22, angle: 0.22, kind: "wood" },
+          { x: 500, y: 525, w: 320, h: 28, kind: "snow" },
+          { x: 345, y: 480, w: 22, h: 110, kind: "wood" },
+          { x: 655, y: 480, w: 22, h: 110, kind: "wood" },
+        ];
+        seesaws = [{ x: 500, y: 365, w: 230, h: 20 }];
+        snowballs = [
+          { role: "head", x: 118, y: 116, radius: headR },
+          { role: "body", x: 882, y: 112, radius: bodyR },
+          { role: "base", x: 500, y: 470, radius: baseR },
+        ];
+        hintStrokes = [
+          [{ x: 225, y: 202 }, { x: 430, y: 350 }],
+          [{ x: 775, y: 202 }, { x: 570, y: 350 }],
+        ];
+        hintText = "Reúne todo el muñeco en el gran parque de hielo";
+        break;
+      }
     }
   }
 
@@ -1163,17 +1641,50 @@ export const NIEVE_LEVELS: NieveLevelConfig[] = Array.from({ length: 50 }, (_, i
     hintStrokes = mirrored.hintStrokes;
   }
 
-  const starsReward = world <= 1 ? 2 : world <= 2 ? 3 : world <= 4 ? 4 : 5;
+  const starsReward =
+    tier === 1
+      ? tierWorld <= 2
+        ? 2
+        : 3
+      : tier === 2
+        ? tierWorld <= 2
+          ? 3
+          : 4
+        : tierWorld <= 2
+          ? 4
+          : 5;
+
   const ballCount = snowballs.length;
+  const titleList =
+    tier === 1
+      ? NIEVE_TITLES_EASY
+      : tier === 2
+        ? NIEVE_TITLES_MEDIUM
+        : NIEVE_TITLES_EXPERT;
+  const emojiList =
+    tier === 1
+      ? NIEVE_EMOJIS_EASY
+      : tier === 2
+        ? NIEVE_EMOJIS_MEDIUM
+        : NIEVE_EMOJIS_EXPERT;
+
+  const milestonePrefix =
+    level === 150
+      ? "Gran Final 150"
+      : tier === 1
+        ? `Gran Muñeco ${world}`
+        : tier === 2
+          ? `Súper Reto ${world}`
+          : `Reino Hielo ${world}`;
 
   return {
     level,
-    emoji: isMilestone ? "👑" : NIEVE_EMOJIS[archetype],
+    emoji: isMilestone ? "👑" : emojiList[archetype],
     title: isMilestone
-      ? `Gran Muñeco ${world}`
-      : world > 1
-        ? `${NIEVE_TITLES[archetype]} ${world}`
-        : NIEVE_TITLES[archetype],
+      ? milestonePrefix
+      : tierWorld > 1
+        ? `${titleList[archetype]} ${tierWorld}`
+        : titleList[archetype],
     objective: `Une las ${ballCount} bolas de nieve`,
     starsReward,
     hintText,

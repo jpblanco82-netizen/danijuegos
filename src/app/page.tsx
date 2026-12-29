@@ -9,6 +9,7 @@ import { StickerAlbumModal } from "@/components/StickerAlbumModal";
 import { DaniAvatar } from "@/components/DaniAvatar";
 import {
   getProgress,
+  getTotalLevelsForGame,
   setMuted,
   subscribeProgress,
   type CompletedLevelsMap,
@@ -425,6 +426,7 @@ export default function HomePage() {
       <section className="relative z-10 flex-1 min-h-0 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 auto-rows-fr gap-3 sm:gap-4 items-stretch py-1">
         {GAMES.filter((g) => !hiddenGames.includes(g.id)).map((game) => {
           const doneCount = completedLevels[game.id]?.length ?? 0;
+          const totalForGame = getTotalLevelsForGame(game.id);
           return (
             <Link
               key={game.href}
@@ -438,10 +440,12 @@ export default function HomePage() {
               {/* Brillo superior tipo juguete */}
               <div className="pointer-events-none absolute top-0 inset-x-5 h-8 rounded-b-full bg-white/25" />
 
-              {/* Progreso de 50 niveles */}
+              {/* Progreso de niveles */}
               <div className="absolute top-2.5 right-3 z-20 px-2.5 py-0.5 rounded-full bg-white/90 text-amber-700 text-xs sm:text-sm font-black shadow-sm flex items-center gap-1">
                 <span>⭐</span>
-                <span className="tabular-nums">{doneCount}/50</span>
+                <span className="tabular-nums">
+                  {doneCount}/{totalForGame}
+                </span>
               </div>
 
               <div className="relative z-10 shrink-0 group-hover:scale-105 transition-transform">
