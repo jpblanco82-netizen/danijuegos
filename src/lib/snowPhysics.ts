@@ -296,13 +296,14 @@ function snapEndpointFlushWithPlatforms(
     const lx = dx * plat.cos + dy * plat.sin;
     const ly = -dx * plat.sin + dy * plat.cos;
 
-    // Si el punto está dentro del ancho de la plataforma (+18px) y cerca de su cara superior
+    // Margen generoso: si el extremo está cerca de la plataforma (incluso sobresaliendo 42px o 45px por arriba)
     const topY = -plat.hh;
-    if (Math.abs(lx) <= plat.hw + 18 && ly >= topY - 28 && ly <= plat.hh + 14) {
-      // Encajar el centro del trazo para que su borde superior quede 2px por debajo de la nieve
-      const targetLy = topY + STROKE_HALF_THICK + 2;
-      const snappedX = plat.x + lx * plat.cos - targetLy * plat.sin;
-      const snappedY = plat.y + lx * plat.sin + targetLy * plat.cos;
+    if (Math.abs(lx) <= plat.hw + 42 && ly >= topY - 45 && ly <= plat.hh + 22) {
+      // Encajar el centro del trazo para que su borde superior quede 3px por debajo de la nieve
+      const targetLy = topY + STROKE_HALF_THICK + 3;
+      const clampedLx = clamp(lx, -plat.hw - 12, plat.hw + 12);
+      const snappedX = plat.x + clampedLx * plat.cos - targetLy * plat.sin;
+      const snappedY = plat.y + clampedLx * plat.sin + targetLy * plat.cos;
       return { x: snappedX, y: snappedY };
     }
   }
@@ -344,12 +345,12 @@ export function createDrawnBody(
   }
 
   // Trazo largo -> Puente / Rampa de Hielo Mágico (se congela justo donde Dani lo dibuja: ¡cero frustración!)
-  const sampled = smoothPolyline(resamplePolyline(safePoints, 16), 2);
+  const sampled = smoothPolyline(resamplePolyline(safePoints, 16), 5);
   if (sampled.length < 2) return null;
 
   // Encajar los extremos del puente al ras de las plataformas para transición sin escalón
   if (platforms.length > 0) {
-    const endCount = Math.min(3, Math.floor(sampled.length / 2));
+    const endCount = Math.min(4, Math.floor(sampled.length / 2));
     for (let i = 0; i < endCount; i++) {
       const snapped = snapEndpointFlushWithPlatforms(sampled[i], platforms);
       const blend = 1 - i / endCount;
@@ -690,22 +691,23 @@ function resolveCircleVsDrawn(
       let nx = dx / dist;
       let ny = dy / dist;
 
-      // Bisel suave en los extremos de un puente: si la bola viene rodando desde arriba/un lado,
-      // sube suavemente encima del puente en lugar de chocar contra el canto y atascarse.
-      const isNearStartTip = i === 1 && Math.hypot(q.x - a.x, q.y - a.y) < 10;
+      // Bisel totalmente libre de frenado en los extremos de un puente: si la bola viene rodando,
+      // sube suavemente encima del puente sin ningún empuje hacia atrás.
+      const isNearStartTip = i <= 2 && Math.hypot(q.x - worldPts[0].x, q.y - worldPts[0].y) < 22;
       const isNearEndTip =
-        i === worldPts.length - 1 && Math.hypot(q.x - b.x, q.y - b.y) < 10;
+        i >= worldPts.length - 2 &&
+        Math.hypot(
+          q.x - worldPts[worldPts.length - 1].x,
+          q.y - worldPts[worldPts.length - 1].y
+        ) < 22;
       if (
         drawn.kind === "bridge" &&
         (isNearStartTip || isNearEndTip) &&
-        circle.y < q.y + radius * 0.45 &&
-        ny < 0.15
+        circle.y < q.y + radius * 0.55 &&
+        ny < 0.25
       ) {
-        const upBiasX = nx * 0.22;
-        const upBiasY = Math.min(ny, -0.92);
-        const normLen = Math.hypot(upBiasX, upBiasY) || 1;
-        nx = upBiasX / normLen;
-        ny = upBiasY / normLen;
+        nx = 0;
+        ny = -1;
       }
 
       resolveContact(
@@ -720,19 +722,18 @@ function resolveCircleVsDrawn(
         friction
       );
 
-      // Deslizamiento extra suave por hielo cuesta abajo en puentes dibujados
+      // Deslizamiento suave por hielo cuesta abajo en puentes dibujados
       if (drawn.kind === "bridge" && ny < -0.45) {
         const segDx = b.x - a.x;
         const segDy = b.y - a.y;
         const segLen = Math.hypot(segDx, segDy);
         if (segLen > 1) {
-          // Dirección que apunta cuesta abajo (y positiva)
           const sign = segDy >= 0 ? 1 : -1;
           const downTx = (segDx / segLen) * sign;
           const downTy = (segDy / segLen) * sign;
-          const slopeFactor = Math.max(0.08, Math.abs(downTy));
-          circle.vx += downTx * slopeFactor * 16;
-          circle.vy += downTy * slopeFactor * 6;
+          const slopeFactor = Math.max(0.12, Math.abs(downTy));
+          circle.vx += downTx * slopeFactor * 20;
+          circle.vy += downTy * slopeFactor * 7;
         }
       }
     }
