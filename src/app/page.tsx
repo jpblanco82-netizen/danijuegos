@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Lock, Volume2, VolumeX } from "lucide-react";
 import { StarCounter } from "@/components/StarCounter";
 import { AdultModeModal } from "@/components/AdultModeModal";
+import { StickerAlbumModal } from "@/components/StickerAlbumModal";
 import { DaniAvatar } from "@/components/DaniAvatar";
 import {
   getProgress,
@@ -13,6 +14,11 @@ import {
   type CompletedLevelsMap,
   type GameId,
 } from "@/lib/storage";
+import {
+  getUnlockedStickers,
+  getUnseenStickers,
+  STICKERS,
+} from "@/lib/stickers";
 import {
   playSparkle,
   playTap,
@@ -270,7 +276,10 @@ const GAMES: GameCardConfig[] = [
 export default function HomePage() {
   const [muted, setMutedState] = useState(false);
   const [adultOpen, setAdultOpen] = useState(false);
+  const [albumOpen, setAlbumOpen] = useState(false);
   const [daniCheer, setDaniCheer] = useState(false);
+  const [stars, setStars] = useState(0);
+  const [seenStickerIds, setSeenStickerIds] = useState<string[]>([]);
   const [hiddenGames, setHiddenGames] = useState<GameId[]>([]);
   const [completedLevels, setCompletedLevels] = useState<CompletedLevelsMap>({
     memory: [],
@@ -286,14 +295,21 @@ export default function HomePage() {
   useEffect(() => {
     const initial = getProgress();
     setMutedState(initial.muted);
+    setStars(initial.stars);
+    setSeenStickerIds(initial.seenStickerIds);
     setCompletedLevels(initial.completedLevels);
     setHiddenGames(initial.hiddenGames);
     return subscribeProgress((progress) => {
       setMutedState(progress.muted);
+      setStars(progress.stars);
+      setSeenStickerIds(progress.seenStickerIds);
       setCompletedLevels(progress.completedLevels);
       setHiddenGames(progress.hiddenGames);
     });
   }, []);
+
+  const unlockedStickersCount = getUnlockedStickers(stars).length;
+  const unseenStickersCount = getUnseenStickers(stars, seenStickerIds).length;
 
   const handleToggleSound = () => {
     const nextMuted = !muted;
@@ -347,7 +363,30 @@ export default function HomePage() {
           </div>
         </button>
 
-        <div className="flex items-center gap-2.5 sm:gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
+          {/* Botón del Álbum de Pegatinas (cada 10 estrellas = 1 pegatina) */}
+          <button
+            type="button"
+            onClick={() => {
+              playSparkle();
+              setAlbumOpen(true);
+            }}
+            aria-label={`Álbum de pegatinas: ${unlockedStickersCount} de ${STICKERS.length}`}
+            className={`relative min-h-[68px] px-3.5 sm:px-4 rounded-3xl bg-gradient-to-b from-fuchsia-400 to-purple-500 border-4 border-white border-b-[6px] border-b-purple-700 shadow-lg flex items-center gap-2 text-white active:translate-y-1 transition-transform ${
+              unseenStickersCount > 0 ? "ring-4 ring-yellow-300 animate-pulse-soft" : ""
+            }`}
+          >
+            <span className="text-3xl leading-none drop-shadow-sm">🏆</span>
+            <span className="text-xl sm:text-2xl font-black tabular-nums leading-none">
+              {unlockedStickersCount}/{STICKERS.length}
+            </span>
+            {unseenStickersCount > 0 && (
+              <span className="absolute -top-2 -right-2 px-2 py-0.5 rounded-full bg-gradient-to-r from-rose-500 to-amber-500 border-2 border-white text-[11px] font-black shadow-md animate-bounce">
+                +{unseenStickersCount}
+              </span>
+            )}
+          </button>
+
           <StarCounter />
           <button
             type="button"
@@ -421,6 +460,7 @@ export default function HomePage() {
         })}
       </section>
 
+      <StickerAlbumModal open={albumOpen} onClose={() => setAlbumOpen(false)} />
       <AdultModeModal open={adultOpen} onClose={() => setAdultOpen(false)} />
     </main>
   );

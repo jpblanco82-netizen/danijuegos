@@ -44,6 +44,7 @@ export interface GameProgress {
   snowmenBuilt: number;
   drawingsColored: number;
   completedLevels: CompletedLevelsMap;
+  seenStickerIds: string[];
   muted: boolean;
   voiceEnabled: boolean;
   sfxEnabled: boolean;
@@ -77,6 +78,7 @@ const DEFAULT_PROGRESS: GameProgress = {
   snowmenBuilt: 0,
   drawingsColored: 0,
   completedLevels: createEmptyLevels(),
+  seenStickerIds: [],
   muted: false,
   voiceEnabled: true,
   sfxEnabled: true,
@@ -146,6 +148,15 @@ export function getProgress(): GameProgress {
       snowmenBuilt: typeof parsed.snowmenBuilt === "number" ? Math.max(0, Math.floor(parsed.snowmenBuilt)) : 0,
       drawingsColored: typeof parsed.drawingsColored === "number" ? Math.max(0, Math.floor(parsed.drawingsColored)) : 0,
       completedLevels: sanitizeLevels(parsed.completedLevels),
+      seenStickerIds: Array.isArray(parsed.seenStickerIds)
+        ? Array.from(
+            new Set(
+              parsed.seenStickerIds.filter(
+                (id): id is string => typeof id === "string"
+              )
+            )
+          )
+        : [],
       muted: typeof parsed.muted === "boolean" ? parsed.muted : false,
       voiceEnabled: typeof parsed.voiceEnabled === "boolean" ? parsed.voiceEnabled : true,
       sfxEnabled: typeof parsed.sfxEnabled === "boolean" ? parsed.sfxEnabled : true,
@@ -263,11 +274,22 @@ export function resetGameProgress(gameId: GameId): GameProgress {
   });
 }
 
+export function markStickersSeen(ids: string[]): GameProgress {
+  const current = getProgress();
+  const merged = Array.from(new Set([...current.seenStickerIds, ...ids]));
+  if (merged.length === current.seenStickerIds.length) return current;
+  return saveProgress({
+    ...current,
+    seenStickerIds: merged,
+  });
+}
+
 export function resetStarsOnly(): GameProgress {
   const current = getProgress();
   return saveProgress({
     ...current,
     stars: 0,
+    seenStickerIds: [],
   });
 }
 
@@ -276,6 +298,7 @@ export function resetAllProgress(): GameProgress {
   return saveProgress({
     ...DEFAULT_PROGRESS,
     completedLevels: createEmptyLevels(),
+    seenStickerIds: [],
     muted: current.muted,
     voiceEnabled: current.voiceEnabled,
     sfxEnabled: current.sfxEnabled,

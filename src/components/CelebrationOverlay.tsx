@@ -1,9 +1,18 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Home, RotateCcw, Star } from "lucide-react";
 import { DaniAvatar } from "@/components/DaniAvatar";
+import { getProgress, markStickersSeen } from "@/lib/storage";
+import {
+  getNextStickerInfo,
+  getUnseenStickers,
+  STARS_PER_STICKER,
+  type StickerDef,
+} from "@/lib/stickers";
 import { playSparkle, playTap, speak, stopSpeaking } from "@/lib/sound";
+import { burstConfettiAt } from "@/lib/confetti";
 
 interface CelebrationOverlayProps {
   visible: boolean;
@@ -24,7 +33,20 @@ export function CelebrationOverlay({
   onPlayAgain,
   onNextLevel,
 }: CelebrationOverlayProps) {
+  const [totalStars, setTotalStars] = useState(0);
+  const [unlockedSticker, setUnlockedSticker] = useState<StickerDef | null>(null);
+
+  useEffect(() => {
+    if (!visible) return;
+    const progress = getProgress();
+    setTotalStars(progress.stars);
+    const unseen = getUnseenStickers(progress.stars, progress.seenStickerIds);
+    setUnlockedSticker(unseen.length > 0 ? unseen[unseen.length - 1] : null);
+  }, [visible, starsEarned]);
+
   if (!visible) return null;
+
+  const nextInfo = getNextStickerInfo(totalStars);
 
   const isFinalChampion = level !== undefined && level >= totalLevels;
   const isWorldMilestone =
@@ -85,6 +107,54 @@ export function CelebrationOverlay({
             +{starsEarned}
           </span>
         </div>
+
+        {/* Nueva pegatina desbloqueada o progreso hacia la siguiente */}
+        {unlockedSticker ? (
+          <button
+            type="button"
+            onClick={(e) => {
+              playSparkle();
+              const rect = e.currentTarget.getBoundingClientRect();
+              burstConfettiAt(
+                (rect.left + rect.width / 2) / window.innerWidth,
+                (rect.top + rect.height / 2) / window.innerHeight
+              );
+              markStickersSeen([unlockedSticker.id]);
+              speak(`¡Nueva pegatina! ${unlockedSticker.phrase}`);
+            }}
+            className={`w-full px-4 py-2.5 rounded-3xl bg-gradient-to-r ${unlockedSticker.gradient} border-4 border-white shadow-lg flex items-center justify-center gap-3 animate-star-pop active:scale-95 transition-transform`}
+          >
+            <span className="text-4xl leading-none drop-shadow-sm">
+              {unlockedSticker.emoji}
+            </span>
+            <div className="flex flex-col items-start">
+              <span className="text-xs font-black uppercase tracking-wider text-rose-600">
+                🎁 ¡Nueva Pegatina!
+              </span>
+              <span className="text-lg font-black text-slate-800 leading-tight">
+                {unlockedSticker.name}
+              </span>
+            </div>
+          </button>
+        ) : nextInfo.nextSticker ? (
+          <div className="w-full px-4 py-2 rounded-2xl bg-white/90 border-2 border-amber-200 flex items-center gap-2.5 shadow-xs">
+            <span className="text-xl leading-none">🎁</span>
+            <div className="flex-1 h-3 rounded-full bg-amber-100 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-500"
+                style={{
+                  width: `${Math.max(
+                    8,
+                    Math.round((nextInfo.currentStepStars / STARS_PER_STICKER) * 100)
+                  )}%`,
+                }}
+              />
+            </div>
+            <span className="text-xs font-black text-amber-700 tabular-nums shrink-0">
+              {nextInfo.currentStepStars}/{STARS_PER_STICKER} ⭐
+            </span>
+          </div>
+        ) : null}
 
         {/* Botones gigantes puramente visuales */}
         <div className="flex items-center justify-center gap-4 w-full pt-1">

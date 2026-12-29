@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Star } from "lucide-react";
 import { getProgress, subscribeProgress } from "@/lib/storage";
+import { getNextStickerInfo, getUnlockedStickers } from "@/lib/stickers";
 import { playSparkle, speak } from "@/lib/sound";
 
 export function StarCounter() {
@@ -29,12 +30,27 @@ export function StarCounter() {
     playSparkle();
     setPopping(true);
     window.setTimeout(() => setPopping(false), 500);
+    const unlockedCount = getUnlockedStickers(stars).length;
+    const nextInfo = getNextStickerInfo(stars);
+
     if (stars === 0) {
-      speak("¡Vamos Dani! ¡A conseguir muchas estrellas!");
-    } else if (stars === 1) {
-      speak("¡Tienes una estrella, Dani! ¡Muy bien!");
+      speak("¡Vamos Dani! Consigue diez estrellas para tu primera pegatina.");
+    } else if (!nextInfo.nextSticker) {
+      speak(`¡Súper campeón, Dani! Tienes ${stars} estrellas y todas las pegatinas.`);
+    } else if (unlockedCount === 0) {
+      speak(
+        stars === 1
+          ? `¡Tienes una estrella, Dani! Te faltan ${nextInfo.remaining} para tu primera pegatina.`
+          : `¡Genial, Dani! Tienes ${stars} estrellas. Te faltan ${nextInfo.remaining} para tu primera pegatina.`
+      );
     } else {
-      speak(`¡Genial, Dani! ¡Tienes ${stars} estrellas!`);
+      const pegText =
+        unlockedCount === 1 ? "una pegatina" : `${unlockedCount} pegatinas`;
+      speak(
+        nextInfo.remaining === 1
+          ? `¡Genial, Dani! Tienes ${stars} estrellas y ${pegText}. ¡Te falta solo una para otra nueva!`
+          : `¡Genial, Dani! Tienes ${stars} estrellas y ${pegText}. Te faltan ${nextInfo.remaining} para otra nueva.`
+      );
     }
   };
 

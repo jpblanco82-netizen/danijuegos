@@ -28,6 +28,7 @@ import {
   type GameProgress,
 } from "@/lib/storage";
 import { playTap, stopSpeaking } from "@/lib/sound";
+import { getUnlockedStickers, STICKERS } from "@/lib/stickers";
 import { DaniAvatar } from "@/components/DaniAvatar";
 
 const ADULT_PIN = "1080";
@@ -276,7 +277,7 @@ export function AdultModeModal({ open, onClose }: AdultModeModalProps) {
                   Progreso de Dani
                 </div>
                 <div className="text-xs font-bold text-slate-500">
-                  {totalCompletedLevels} de {totalPossibleLevels} niveles completados · {progress.stars} estrellas
+                  {totalCompletedLevels} de {totalPossibleLevels} niveles · {progress.stars} ⭐ · {getUnlockedStickers(progress.stars).length}/{STICKERS.length} pegatinas
                 </div>
               </div>
             </div>
