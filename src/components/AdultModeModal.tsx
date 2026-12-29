@@ -40,6 +40,7 @@ const GAME_LIST: Array<{ id: GameId; emoji: string; name: string }> = [
   { id: "intruso", emoji: "🔍", name: "Diferente" },
   { id: "contar", emoji: "🐥", name: "Contar" },
   { id: "nieve", emoji: "⛄", name: "Muñeco" },
+  { id: "colorear", emoji: "🖍️", name: "Colorear" },
 ];
 
 interface AdultModeModalProps {

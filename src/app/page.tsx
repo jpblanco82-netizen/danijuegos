@@ -230,6 +230,41 @@ const GAMES: GameCardConfig[] = [
       </div>
     ),
   },
+  {
+    id: "colorear",
+    href: "/juegos/colorear",
+    title: "Colorear",
+    speech: "¡Vamos a colorear dibujos, Dani!",
+    gradient: "from-pink-400 via-fuchsia-500 to-purple-500",
+    borderBottom: "border-b-purple-800",
+    badgeBg: "bg-purple-950/25",
+    renderArt: () => (
+      <div className="relative flex items-center justify-center w-36 h-24 sm:w-40 sm:h-28 animate-float-slow">
+        <svg
+          viewBox="0 0 180 125"
+          className="w-36 h-24 sm:w-40 sm:h-28 drop-shadow-lg"
+          aria-hidden="true"
+        >
+          {/* Flor de libro para colorear con pétalos de colores */}
+          <circle cx="74" cy="36" r="18" fill="#FACC15" stroke="#1E293B" strokeWidth="4" />
+          <circle cx="102" cy="56" r="18" fill="#38BDF8" stroke="#1E293B" strokeWidth="4" />
+          <circle cx="90" cy="88" r="18" fill="#4ADE80" stroke="#1E293B" strokeWidth="4" />
+          <circle cx="58" cy="88" r="18" fill="#FB923C" stroke="#1E293B" strokeWidth="4" />
+          <circle cx="46" cy="56" r="18" fill="#FFFFFF" stroke="#1E293B" strokeWidth="4" />
+          <circle cx="74" cy="66" r="18" fill="#F43F5E" stroke="#1E293B" strokeWidth="4" />
+          <circle cx="68" cy="62" r="2.8" fill="#FFFFFF" />
+          <circle cx="80" cy="62" r="2.8" fill="#FFFFFF" />
+          <path d="M67 71 Q74 78 81 71" fill="none" stroke="#FFFFFF" strokeWidth="3" strokeLinecap="round" />
+          {/* Crayón pintando */}
+          <g transform="translate(122 24) rotate(24)">
+            <rect x="0" y="14" width="22" height="58" rx="6" fill="#FACC15" stroke="#FFFFFF" strokeWidth="3" />
+            <rect x="0" y="28" width="22" height="10" fill="#EF4444" />
+            <polygon points="0,14 11,-6 22,14" fill="#EF4444" stroke="#FFFFFF" strokeWidth="2.5" />
+          </g>
+        </svg>
+      </div>
+    ),
+  },
 ];
 
 export default function HomePage() {
@@ -245,6 +280,7 @@ export default function HomePage() {
     intruso: [],
     contar: [],
     nieve: [],
+    colorear: [],
   });
 
   useEffect(() => {

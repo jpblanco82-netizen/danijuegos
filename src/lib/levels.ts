@@ -1,6 +1,11 @@
 import type { LevelMeta } from "@/components/LevelBar";
 import type { DinoKind } from "@/components/DinoSvg";
 import type { GuideKind } from "@/components/DrawingGuideSvg";
+import {
+  COLORING_TEMPLATES,
+  COLORING_TEMPLATE_ORDER,
+  type ColoringTemplateId,
+} from "@/lib/coloringTemplates";
 
 export const NUMBER_WORDS: Record<number, string> = {
   1: "uno",
@@ -1176,5 +1181,58 @@ export const NIEVE_LEVELS: NieveLevelConfig[] = Array.from({ length: 50 }, (_, i
     snowballs,
     platforms,
     seesaws: seesaws.length > 0 ? seesaws : undefined,
+  };
+});
+
+/* ============================================================================
+ * 8. COLOREAR DIBUJOS — 50 LÁMINAS DE COLOREADO TÁCTIL (TOCAR PARA RELLENAR)
+ * ========================================================================== */
+
+export interface ColorearLevelConfig extends LevelMeta {
+  templateId: ColoringTemplateId;
+  minRegions: number;
+  minColors: number;
+  starsReward: number;
+}
+
+export const COLOREAR_LEVELS: ColorearLevelConfig[] = Array.from({ length: 50 }, (_, idx) => {
+  const level = idx + 1;
+  const world = Math.floor(idx / 10) + 1;
+  const isMilestone = level % 10 === 0;
+
+  // Orden progresivo: Mundo 1 empieza por dibujos fáciles, luego mezcla toda la colección de 20
+  let templateId: ColoringTemplateId;
+  if (level <= 20) {
+    templateId = COLORING_TEMPLATE_ORDER[idx];
+  } else {
+    templateId = COLORING_TEMPLATE_ORDER[(idx * 3 + world) % COLORING_TEMPLATE_ORDER.length];
+  }
+
+  const tpl = COLORING_TEMPLATES[templateId];
+  const totalRegions = tpl.regions.length;
+  const minRegions =
+    world === 1
+      ? Math.max(4, Math.ceil(totalRegions * 0.6))
+      : world <= 3
+        ? Math.max(5, Math.ceil(totalRegions * 0.75))
+        : totalRegions;
+  const minColors = world === 1 ? 2 : world <= 3 ? 3 : 4;
+  const starsReward = world <= 1 ? 2 : world <= 2 ? 3 : world <= 4 ? 4 : 5;
+  const edition = Math.floor(idx / 20) + 1;
+
+  const objective =
+    minRegions >= totalRegions
+      ? `Colorea todo (${totalRegions} partes)`
+      : `Colorea ${minRegions} partes con ${minColors} colores`;
+
+  return {
+    level,
+    emoji: isMilestone ? "👑" : tpl.emoji,
+    title: edition > 1 ? `${tpl.title} ${edition}` : tpl.title,
+    objective,
+    templateId,
+    minRegions,
+    minColors,
+    starsReward,
   };
 });

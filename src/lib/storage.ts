@@ -5,7 +5,8 @@ export type GameId =
   | "xilofono"
   | "intruso"
   | "contar"
-  | "nieve";
+  | "nieve"
+  | "colorear";
 
 export const TOTAL_LEVELS_PER_GAME = 50;
 
@@ -17,6 +18,7 @@ export const ALL_GAME_IDS: GameId[] = [
   "intruso",
   "contar",
   "nieve",
+  "colorear",
 ];
 
 export type ProgressCategory =
@@ -26,7 +28,8 @@ export type ProgressCategory =
   | "songsCompleted"
   | "intrusosFound"
   | "countingWins"
-  | "snowmenBuilt";
+  | "snowmenBuilt"
+  | "drawingsColored";
 
 export type CompletedLevelsMap = Record<GameId, number[]>;
 
@@ -39,6 +42,7 @@ export interface GameProgress {
   intrusosFound: number;
   countingWins: number;
   snowmenBuilt: number;
+  drawingsColored: number;
   completedLevels: CompletedLevelsMap;
   muted: boolean;
   voiceEnabled: boolean;
@@ -58,6 +62,7 @@ function createEmptyLevels(): CompletedLevelsMap {
     intruso: [],
     contar: [],
     nieve: [],
+    colorear: [],
   };
 }
 
@@ -70,6 +75,7 @@ const DEFAULT_PROGRESS: GameProgress = {
   intrusosFound: 0,
   countingWins: 0,
   snowmenBuilt: 0,
+  drawingsColored: 0,
   completedLevels: createEmptyLevels(),
   muted: false,
   voiceEnabled: true,
@@ -138,6 +144,7 @@ export function getProgress(): GameProgress {
       intrusosFound: typeof parsed.intrusosFound === "number" ? Math.max(0, Math.floor(parsed.intrusosFound)) : 0,
       countingWins: typeof parsed.countingWins === "number" ? Math.max(0, Math.floor(parsed.countingWins)) : 0,
       snowmenBuilt: typeof parsed.snowmenBuilt === "number" ? Math.max(0, Math.floor(parsed.snowmenBuilt)) : 0,
+      drawingsColored: typeof parsed.drawingsColored === "number" ? Math.max(0, Math.floor(parsed.drawingsColored)) : 0,
       completedLevels: sanitizeLevels(parsed.completedLevels),
       muted: typeof parsed.muted === "boolean" ? parsed.muted : false,
       voiceEnabled: typeof parsed.voiceEnabled === "boolean" ? parsed.voiceEnabled : true,
