@@ -15,6 +15,7 @@ import {
 import {
   createDrawnBody,
   createPhysicsWorld,
+  nudgeSnowballTowardPartner,
   stepPhysicsWorld,
   STROKE_THICKNESS,
   type PhysicsWorld,
@@ -25,6 +26,7 @@ import { completeLevel, getSuggestedLevel } from "@/lib/storage";
 import {
   playGentleTryAgain,
   playIceDraw,
+  playPop,
   playSnowBounce,
   playSnowMerge,
   playSparkle,
@@ -196,7 +198,7 @@ export default function NieveGamePage() {
       setShowVictory(false);
 
       if (showInitialHint) {
-        hintUntilRef.current = performance.now() + 5200;
+        hintUntilRef.current = performance.now() + 7000;
         setHintActive(true);
       } else {
         hintUntilRef.current = 0;
@@ -211,12 +213,13 @@ export default function NieveGamePage() {
       const cfg =
         NIEVE_LEVELS.find((l) => l.level === nextLevel) ?? NIEVE_LEVELS[0];
       setLevel(cfg.level);
-      buildWorld(cfg, cfg.level === 1);
+      // En los 5 primeros niveles mostramos la guía punteada automática para que aprenda jugando
+      buildWorld(cfg, cfg.level <= 5);
       if (shouldSpeak) {
         const t = window.setTimeout(() => {
           speak(
-            cfg.level === 1
-              ? `Nivel 1. ${cfg.hintText}.`
+            cfg.level <= 5
+              ? `Nivel ${cfg.level}. ${cfg.hintText}.`
               : `Nivel ${cfg.level}: ${cfg.title}. ${cfg.objective}.`
           );
         }, 260);
@@ -308,6 +311,33 @@ export default function NieveGamePage() {
     currentStrokeRef.current = [];
     const world = worldRef.current;
     if (!world || rawPoints.length === 0 || wonRef.current) return;
+
+    // Si Dani toca directamente encima de una bola de nieve (toque corto), le da un empujoncito alegre
+    const firstPt = rawPoints[0];
+    const lastPt = rawPoints[rawPoints.length - 1];
+    const isShortTap =
+      rawPoints.length <= 4 &&
+      Math.hypot(lastPt.x - firstPt.x, lastPt.y - firstPt.y) < 26;
+
+    if (isShortTap) {
+      const tappedBall = world.snowballs.find(
+        (sb) => Math.hypot(firstPt.x - sb.x, firstPt.y - sb.y) <= sb.radius + 18
+      );
+      if (tappedBall) {
+        if (!simRunningRef.current) {
+          simRunningRef.current = true;
+          setSimStarted(true);
+        }
+        nudgeSnowballTowardPartner(world, tappedBall.index);
+        playPop();
+        spawnSnowBurst(tappedBall.x, tappedBall.y, 10, [
+          "#FFFFFF",
+          "#BAE6FD",
+          "#FDE047",
+        ]);
+        return;
+      }
+    }
 
     const shape = createDrawnBody(rawPoints, world.snowballs);
     if (shape) {
@@ -765,9 +795,14 @@ export default function NieveGamePage() {
             ctx.strokeStyle = "#F59E0B";
             ctx.lineWidth = 3;
             ctx.beginPath();
-            ctx.arc(gx, gy, 11, 0, Math.PI * 2);
+            ctx.arc(gx, gy, 14, 0, Math.PI * 2);
             ctx.fill();
             ctx.stroke();
+
+            ctx.font = "20px sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText("✏️", gx + 14, gy - 16);
             ctx.restore();
           }
         }

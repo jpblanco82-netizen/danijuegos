@@ -48,7 +48,9 @@ export interface SeesawBody {
 
 export interface DrawnBody {
   id: string;
-  kind: "stroke" | "boulder";
+  /** "bridge": rampa/puente de hielo mágico fijo donde lo dibujó Dani; "boulder": bloque dinámico que cae y empuja */
+  kind: "bridge" | "boulder";
+  isStatic: boolean;
   x: number;
   y: number;
   vx: number;
@@ -80,8 +82,8 @@ export interface PhysicsWorld {
   onBouncyHit?: (snowball: SnowballBody, platform: PlatformBody) => void;
 }
 
-export const STROKE_THICKNESS = 15;
-const STROKE_HALF_THICK = STROKE_THICKNESS / 2;
+export const STROKE_THICKNESS = 14;
+const STROKE_HALF_THICK = 6.5;
 
 function clamp(v: number, min: number, max: number): number {
   return v < min ? min : v > max ? max : v;
@@ -107,27 +109,13 @@ function closestPointOnSegment(
   return { x: ax + abx * t, y: ay + aby * t };
 }
 
-function getBoxCorners(
-  cx: number,
-  cy: number,
-  hw: number,
-  hh: number,
-  cos: number,
-  sin: number
-): [Vec2, Vec2, Vec2, Vec2] {
-  const rx = hw * cos;
-  const ry = hw * sin;
-  const ux = -hh * sin;
-  const uy = hh * cos;
-  return [
-    { x: cx - rx - ux, y: cy - ry - uy },
-    { x: cx + rx - ux, y: cy + ry - uy },
-    { x: cx + rx + ux, y: cy + ry + uy },
-    { x: cx - rx + ux, y: cy - ry + uy },
-  ];
-}
-
 function getDrawnWorldPoints(body: DrawnBody): Vec2[] {
+  if (body.isStatic && body.angle === 0) {
+    return body.localPoints.map((p) => ({
+      x: body.x + p.x,
+      y: body.y + p.y,
+    }));
+  }
   const cos = Math.cos(body.angle);
   const sin = Math.sin(body.angle);
   return body.localPoints.map((p) => ({
@@ -142,7 +130,7 @@ export function createPhysicsWorld(
   seesawSpecs: SeesawSpec[] = []
 ): PhysicsWorld {
   const snowballs: SnowballBody[] = snowballSpecs.map((s, index) => {
-    const mass = Math.PI * s.radius * s.radius * 0.0024;
+    const mass = Math.PI * s.radius * s.radius * 0.0022;
     const inertia = 0.5 * mass * s.radius * s.radius;
     return {
       index,
@@ -173,8 +161,8 @@ export function createPhysicsWorld(
       angle,
       cos: Math.cos(angle),
       sin: Math.sin(angle),
-      friction: isIce ? 0.015 : 0.85,
-      restitution: isBouncy ? 0.95 : 0.16,
+      friction: isIce ? 0.01 : 0.75,
+      restitution: isBouncy ? 0.95 : 0.14,
       isBouncy,
       bouncePulse: 0,
     };
@@ -182,7 +170,7 @@ export function createPhysicsWorld(
 
   const seesaws: SeesawBody[] = seesawSpecs.map((ss) => {
     const h = ss.h ?? 22;
-    const mass = ss.w * h * 0.0038;
+    const mass = ss.w * h * 0.003;
     const inertia = (mass * (ss.w * ss.w + h * h)) / 12;
     return {
       x: ss.x,
@@ -192,26 +180,18 @@ export function createPhysicsWorld(
       angle: 0,
       omega: 0,
       invInertia: 1 / inertia,
-      maxAngle: 0.62,
+      maxAngle: 0.56,
     };
   });
 
   return {
-    gravity: 920,
+    gravity: 840,
     snowballs,
     platforms,
     seesaws,
     drawn: [],
     bonds: [],
   };
-}
-
-function pathLength(points: Vec2[]): number {
-  let len = 0;
-  for (let i = 1; i < points.length; i++) {
-    len += Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
-  }
-  return len;
 }
 
 function resamplePolyline(points: Vec2[], spacing: number): Vec2[] {
@@ -242,6 +222,24 @@ function resamplePolyline(points: Vec2[], spacing: number): Vec2[] {
   return result;
 }
 
+/** Suaviza el trazo de una mano infantil para que las rampas sean súper lisas y fáciles de rodar */
+function smoothPolyline(points: Vec2[], passes = 2): Vec2[] {
+  if (points.length <= 2) return points;
+  let current = points;
+  for (let pass = 0; pass < passes; pass++) {
+    const next: Vec2[] = [current[0]];
+    for (let i = 1; i < current.length - 1; i++) {
+      next.push({
+        x: (current[i - 1].x + current[i].x * 2 + current[i + 1].x) / 4,
+        y: (current[i - 1].y + current[i].y * 2 + current[i + 1].y) / 4,
+      });
+    }
+    next.push(current[current.length - 1]);
+    current = next;
+  }
+  return current;
+}
+
 function pushOutsideSnowballs(points: Vec2[], snowballs: SnowballBody[]): Vec2[] {
   return points.map((pt) => {
     let x = pt.x;
@@ -249,7 +247,7 @@ function pushOutsideSnowballs(points: Vec2[], snowballs: SnowballBody[]): Vec2[]
     for (const sb of snowballs) {
       const dx = x - sb.x;
       const dy = y - sb.y;
-      const minDist = sb.radius + STROKE_HALF_THICK + 5;
+      const minDist = sb.radius + STROKE_HALF_THICK + 4;
       const dist = Math.hypot(dx, dy);
       if (dist < minDist) {
         const nx = dist > 0.01 ? dx / dist : 0;
@@ -262,25 +260,43 @@ function pushOutsideSnowballs(points: Vec2[], snowballs: SnowballBody[]): Vec2[]
   });
 }
 
+function strokeSpan(points: Vec2[]): { span: number; cx: number; cy: number } {
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for (const p of points) {
+    if (p.x < minX) minX = p.x;
+    if (p.x > maxX) maxX = p.x;
+    if (p.y < minY) minY = p.y;
+    if (p.y > maxY) maxY = p.y;
+  }
+  return {
+    span: Math.hypot(maxX - minX, maxY - minY),
+    cx: (minX + maxX) / 2,
+    cy: (minY + maxY) / 2,
+  };
+}
+
 export function createDrawnBody(
   rawPoints: Vec2[],
   snowballs: SnowballBody[]
 ): DrawnBody | null {
   if (rawPoints.length === 0) return null;
   const safePoints = pushOutsideSnowballs(rawPoints, snowballs);
-  const totalLen = pathLength(safePoints);
+  const { span, cx, cy } = strokeSpan(safePoints);
 
-  // Toque corto -> bolita de hielo compacta y pesada (ideal para balancines y empujones)
-  if (totalLen < 20) {
-    const p = safePoints[0];
-    const radius = 21;
-    const mass = Math.PI * radius * radius * 0.0052;
+  // Toque corto o circulito pequeño (< 68px de extensión) -> Bola de hielo pesada que CAE y empuja / inclina balancines
+  if (span < 68) {
+    const radius = Math.max(24, Math.min(32, 24 + span * 0.12));
+    const mass = Math.PI * radius * radius * 0.0068;
     const inertia = 0.5 * mass * radius * radius;
     return {
       id: `d-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       kind: "boulder",
-      x: p.x,
-      y: p.y,
+      isStatic: false,
+      x: cx,
+      y: cy,
       vx: 0,
       vy: 0,
       angle: 0,
@@ -295,66 +311,60 @@ export function createDrawnBody(
     };
   }
 
-  const sampled = resamplePolyline(safePoints, 16);
+  // Trazo largo -> Puente / Rampa de Hielo Mágico (se congela justo donde Dani lo dibuja: ¡cero frustración!)
+  const sampled = smoothPolyline(resamplePolyline(safePoints, 16), 2);
   if (sampled.length < 2) return null;
 
-  // Calcular centro de masas ponderado por longitud de cada segmento
-  let cx = 0;
-  let cy = 0;
-  let segLenSum = 0;
-  for (let i = 1; i < sampled.length; i++) {
-    const a = sampled[i - 1];
-    const b = sampled[i];
-    const segLen = Math.hypot(b.x - a.x, b.y - a.y);
-    cx += ((a.x + b.x) / 2) * segLen;
-    cy += ((a.y + b.y) / 2) * segLen;
-    segLenSum += segLen;
-  }
-  if (segLenSum < 4) return null;
-  cx /= segLenSum;
-  cy /= segLenSum;
-
   const localPoints = sampled.map((p) => ({ x: p.x - cx, y: p.y - cy }));
-
-  // Masa e inercia realista proporcional al trazo dibujado
-  const linearDensity = STROKE_THICKNESS * 0.0042;
-  const mass = Math.max(3.2, segLenSum * linearDensity);
-  let inertia = 0;
   let maxDist = STROKE_HALF_THICK;
-
-  for (let i = 1; i < localPoints.length; i++) {
-    const a = localPoints[i - 1];
-    const b = localPoints[i];
-    const segLen = Math.hypot(b.x - a.x, b.y - a.y);
-    const segMass = Math.max(0.05, segLen * linearDensity);
-    const mx = (a.x + b.x) / 2;
-    const my = (a.y + b.y) / 2;
-    inertia += segMass * (mx * mx + my * my + (segLen * segLen) / 12);
-    maxDist = Math.max(
-      maxDist,
-      Math.hypot(a.x, a.y) + STROKE_HALF_THICK,
-      Math.hypot(b.x, b.y) + STROKE_HALF_THICK
-    );
+  for (const p of localPoints) {
+    maxDist = Math.max(maxDist, Math.hypot(p.x, p.y) + STROKE_HALF_THICK);
   }
-  inertia = Math.max(inertia, mass * 320);
 
   return {
     id: `d-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-    kind: "stroke",
+    kind: "bridge",
+    isStatic: true,
     x: cx,
     y: cy,
     vx: 0,
     vy: 0,
     angle: 0,
     omega: 0,
-    mass,
-    invMass: 1 / mass,
-    invInertia: 1 / inertia,
+    mass: 0,
+    invMass: 0,
+    invInertia: 0,
     localPoints,
     halfThick: STROKE_HALF_THICK,
     radius: STROKE_HALF_THICK,
     boundingRadius: maxDist,
   };
+}
+
+/** Da un empujoncito juguetón a una bola cuando Dani la toca para ayudarla si se frena */
+export function nudgeSnowballTowardPartner(
+  world: PhysicsWorld,
+  ballIndex: number
+): boolean {
+  const sb = world.snowballs[ballIndex];
+  if (!sb) return false;
+
+  // Buscar la bola más cercana que aún no esté pegada a ella
+  let bestTarget: SnowballBody | null = null;
+  let bestDist = Infinity;
+  for (const other of world.snowballs) {
+    if (other.index === sb.index) continue;
+    const d = Math.hypot(other.x - sb.x, other.y - sb.y);
+    if (d > sb.radius + other.radius + 14 && d < bestDist) {
+      bestDist = d;
+      bestTarget = other;
+    }
+  }
+
+  const dirX = bestTarget ? (bestTarget.x >= sb.x ? 1 : -1) : 1;
+  sb.vx = clamp(sb.vx + dirX * 220, -480, 480);
+  sb.vy = Math.min(sb.vy, -135);
+  return true;
 }
 
 interface RigidRef {
@@ -368,10 +378,6 @@ interface RigidRef {
   invInertia: number;
 }
 
-/**
- * Resuelve un contacto entre dos cuerpos rígidos A y B.
- * La normal (nx, ny) apunta siempre desde A hacia B.
- */
 function resolveContact(
   a: RigidRef,
   b: RigidRef,
@@ -385,19 +391,15 @@ function resolveContact(
 ): boolean {
   const totalInvMass = a.invMass + b.invMass;
 
-  // 1. Corrección posicional suave (sin explotar)
-  const slop = 0.25;
-  if (pen > slop) {
-    if (totalInvMass > 0) {
-      const corr = ((pen - slop) * 0.62) / totalInvMass;
-      a.x -= nx * corr * a.invMass;
-      a.y -= ny * corr * a.invMass;
-      b.x += nx * corr * b.invMass;
-      b.y += ny * corr * b.invMass;
-    }
+  const slop = 0.2;
+  if (pen > slop && totalInvMass > 0) {
+    const corr = ((pen - slop) * 0.68) / totalInvMass;
+    a.x -= nx * corr * a.invMass;
+    a.y -= ny * corr * a.invMass;
+    b.x += nx * corr * b.invMass;
+    b.y += ny * corr * b.invMass;
   }
 
-  // 2. Velocidad relativa en el punto de contacto
   const rAx = cx - a.x;
   const rAy = cy - a.y;
   const rBx = cx - b.x;
@@ -420,7 +422,6 @@ function resolveContact(
     totalInvMass + rAxN * rAxN * a.invInertia + rBxN * rBxN * b.invInertia;
   if (invMassSum < 1e-8) return false;
 
-  // Sin rebote microscópico cuando descansa suavemente
   const effRest = Math.abs(velAlongNormal) < 42 ? 0 : restitution;
   const j = (-(1 + effRest) * velAlongNormal) / invMassSum;
 
@@ -435,7 +436,6 @@ function resolveContact(
   b.vy += jy * b.invMass;
   b.omega += cross(rBx, rBy, jx, jy) * b.invInertia;
 
-  // 3. Fricción tangencial (Coulomb)
   const tx = -ny;
   const ty = nx;
   const vAx2 = a.vx - a.omega * rAy;
@@ -514,7 +514,6 @@ function circleVsOrientedBox(
     lny = oy / dist;
     pen = r - dist;
   } else {
-    // Centro dentro de la caja -> empujar hacia el borde más cercano
     const penX = hw - Math.abs(lx);
     const penY = hh - Math.abs(ly);
     if (penX < penY) {
@@ -571,7 +570,6 @@ function resolveCircleVsBoxBody(
     sin
   );
   if (!hit) return false;
-  // hit.nx, hit.ny apuntan de box -> circle
   return resolveContact(
     boxRef,
     circle,
@@ -583,98 +581,6 @@ function resolveCircleVsBoxBody(
     restitution,
     friction
   );
-}
-
-function resolveDrawnVsBox(
-  drawn: DrawnBody,
-  worldPts: Vec2[],
-  boxRef: RigidRef,
-  hw: number,
-  hh: number,
-  cos: number,
-  sin: number,
-  restitution: number,
-  friction: number
-): boolean {
-  let touched = false;
-
-  if (drawn.kind === "boulder") {
-    return resolveCircleVsBoxBody(
-      drawn,
-      drawn.radius,
-      boxRef,
-      hw,
-      hh,
-      cos,
-      sin,
-      restitution,
-      friction
-    );
-  }
-
-  // 1) Cada vértice del trazo contra la caja
-  for (let i = 0; i < worldPts.length; i++) {
-    const pt = worldPts[i];
-    const hit = circleVsOrientedBox(
-      pt.x,
-      pt.y,
-      drawn.halfThick,
-      boxRef.x,
-      boxRef.y,
-      hw,
-      hh,
-      cos,
-      sin
-    );
-    if (hit) {
-      touched = true;
-      resolveContact(
-        boxRef,
-        drawn,
-        hit.contactX,
-        hit.contactY,
-        hit.nx,
-        hit.ny,
-        hit.pen,
-        restitution,
-        friction
-      );
-    }
-  }
-
-  // 2) Cada esquina de la caja contra los segmentos del trazo (clave para puentes apoyados en bordes)
-  const corners = getBoxCorners(boxRef.x, boxRef.y, hw, hh, cos, sin);
-  for (let c = 0; c < corners.length; c++) {
-    const corner = corners[c];
-    for (let i = 1; i < worldPts.length; i++) {
-      const a = worldPts[i - 1];
-      const b = worldPts[i];
-      const q = closestPointOnSegment(corner.x, corner.y, a.x, a.y, b.x, b.y);
-      const dx = q.x - corner.x;
-      const dy = q.y - corner.y;
-      const distSq = dx * dx + dy * dy;
-      if (distSq < drawn.halfThick * drawn.halfThick && distSq > 1e-6) {
-        const dist = Math.sqrt(distSq);
-        const nx = dx / dist; // esquina(box) -> segmento(drawn)
-        const ny = dy / dist;
-        const pen = drawn.halfThick - dist;
-        touched = true;
-        resolveContact(
-          boxRef,
-          drawn,
-          corner.x,
-          corner.y,
-          nx,
-          ny,
-          pen,
-          restitution,
-          friction
-        );
-      }
-    }
-  }
-
-  return touched;
 }
 
 function resolveCircleVsDrawn(
@@ -695,15 +601,13 @@ function resolveCircleVsDrawn(
     const minDist = radius + drawn.radius;
     if (distSq < minDist * minDist && distSq > 1e-6) {
       const dist = Math.sqrt(distSq);
-      const nx = dxCenter / dist; // drawn -> circle
+      const nx = dxCenter / dist;
       const ny = dyCenter / dist;
-      const cx = drawn.x + nx * drawn.radius;
-      const cy = drawn.y + ny * drawn.radius;
       resolveContact(
         drawn,
         circle,
-        cx,
-        cy,
+        drawn.x + nx * drawn.radius,
+        drawn.y + ny * drawn.radius,
         nx,
         ny,
         minDist - dist,
@@ -724,7 +628,7 @@ function resolveCircleVsDrawn(
     const distSq = dx * dx + dy * dy;
     if (distSq < minDist * minDist && distSq > 1e-6) {
       const dist = Math.sqrt(distSq);
-      const nx = dx / dist; // drawn -> circle
+      const nx = dx / dist;
       const ny = dy / dist;
       resolveContact(
         drawn,
@@ -741,135 +645,61 @@ function resolveCircleVsDrawn(
   }
 }
 
-function resolveDrawnVsDrawn(
-  a: DrawnBody,
-  ptsA: Vec2[],
-  b: DrawnBody,
-  ptsB: Vec2[]
-): void {
-  const dxC = b.x - a.x;
-  const dyC = b.y - a.y;
-  const maxR = a.boundingRadius + b.boundingRadius + 4;
-  if (dxC * dxC + dyC * dyC > maxR * maxR) return;
-
-  if (a.kind === "boulder" && b.kind === "boulder") {
-    const distSq = dxC * dxC + dyC * dyC;
-    const minDist = a.radius + b.radius;
-    if (distSq < minDist * minDist && distSq > 1e-6) {
-      const dist = Math.sqrt(distSq);
-      const nx = dxC / dist;
-      const ny = dyC / dist;
-      resolveContact(
-        a,
-        b,
-        a.x + nx * a.radius,
-        a.y + ny * a.radius,
-        nx,
-        ny,
-        minDist - dist,
-        0.15,
-        0.75
-      );
-    }
-    return;
-  }
-
-  if (a.kind === "boulder") {
-    resolveCircleVsDrawn(a, a.radius, b, ptsB, 0.12, 0.75);
-    return;
-  }
-  if (b.kind === "boulder") {
-    resolveCircleVsDrawn(b, b.radius, a, ptsA, 0.12, 0.75);
-    return;
-  }
-
-  const minDist = a.halfThick + b.halfThick;
-  const minDistSq = minDist * minDist;
-
-  // Vértices de A contra segmentos de B
-  for (let i = 0; i < ptsA.length; i++) {
-    const p = ptsA[i];
-    for (let j = 1; j < ptsB.length; j++) {
-      const q = closestPointOnSegment(p.x, p.y, ptsB[j - 1].x, ptsB[j - 1].y, ptsB[j].x, ptsB[j].y);
-      const dx = q.x - p.x;
-      const dy = q.y - p.y;
-      const distSq = dx * dx + dy * dy;
-      if (distSq < minDistSq && distSq > 1e-6) {
-        const dist = Math.sqrt(distSq);
-        resolveContact(
-          a,
-          b,
-          (p.x + q.x) / 2,
-          (p.y + q.y) / 2,
-          dx / dist,
-          dy / dist,
-          minDist - dist,
-          0.08,
-          0.8
-        );
-      }
-    }
-  }
-
-  // Vértices de B contra segmentos de A
-  for (let i = 0; i < ptsB.length; i++) {
-    const p = ptsB[i];
-    for (let j = 1; j < ptsA.length; j++) {
-      const q = closestPointOnSegment(p.x, p.y, ptsA[j - 1].x, ptsA[j - 1].y, ptsA[j].x, ptsA[j].y);
-      const dx = p.x - q.x;
-      const dy = p.y - q.y;
-      const distSq = dx * dx + dy * dy;
-      if (distSq < minDistSq && distSq > 1e-6) {
-        const dist = Math.sqrt(distSq);
-        resolveContact(
-          a,
-          b,
-          (p.x + q.x) / 2,
-          (p.y + q.y) / 2,
-          dx / dist,
-          dy / dist,
-          minDist - dist,
-          0.08,
-          0.8
-        );
-      }
-    }
-  }
-}
-
 export function stepPhysicsWorld(world: PhysicsWorld, dtTotal: number): void {
   const SUBSTEPS = 6;
   const dt = Math.min(0.032, dtTotal) / SUBSTEPS;
 
   for (let step = 0; step < SUBSTEPS; step++) {
-    // 1. Integrar fuerzas (gravedad y amortiguación suave)
+    // 1. Imán mágico suave cuando dos bolas están muy cerquita (¡evita que se frenen a 2 cm!)
+    for (let i = 0; i < world.snowballs.length; i++) {
+      for (let j = i + 1; j < world.snowballs.length; j++) {
+        const a = world.snowballs[i];
+        const b = world.snowballs[j];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const dist = Math.hypot(dx, dy);
+        const touchDist = a.radius + b.radius + 8;
+        const magnetRange = touchDist + 135;
+        if (dist > touchDist && dist < magnetRange) {
+          const factor = 1 - (dist - touchDist) / 135;
+          const pull = 190 * factor * dt;
+          const nx = dx / dist;
+          const ny = dy / dist;
+          a.vx += nx * pull;
+          a.vy += ny * pull * 0.45;
+          b.vx -= nx * pull;
+          b.vy -= ny * pull * 0.45;
+        }
+      }
+    }
+
+    // 2. Integrar gravedad y movimiento
     for (const sb of world.snowballs) {
       sb.vy += world.gravity * dt;
-      sb.vx *= 0.9985;
-      sb.vy *= 0.9985;
+      sb.vx *= 0.999;
+      sb.vy *= 0.999;
       sb.omega *= 0.992;
-      sb.vx = clamp(sb.vx, -950, 950);
-      sb.vy = clamp(sb.vy, -950, 950);
+      sb.vx = clamp(sb.vx, -900, 900);
+      sb.vy = clamp(sb.vy, -900, 900);
       sb.x += sb.vx * dt;
       sb.y += sb.vy * dt;
       sb.angle += sb.omega * dt;
     }
 
     for (const d of world.drawn) {
+      if (d.isStatic) continue;
       d.vy += world.gravity * dt;
       d.vx *= 0.997;
       d.vy *= 0.997;
-      d.omega *= 0.985;
+      d.omega *= 0.988;
       d.vx = clamp(d.vx, -900, 900);
       d.vy = clamp(d.vy, -900, 900);
-      d.omega = clamp(d.omega, -9, 9);
       d.x += d.vx * dt;
       d.y += d.vy * dt;
       d.angle += d.omega * dt;
     }
 
     for (const ss of world.seesaws) {
-      // Ligero muelle de centrado suave para que el balancín se sienta natural
       ss.omega *= 0.988;
       ss.omega = clamp(ss.omega, -6.5, 6.5);
       ss.angle += ss.omega * dt;
@@ -882,10 +712,9 @@ export function stepPhysicsWorld(world: PhysicsWorld, dtTotal: number): void {
       }
     }
 
-    // Cache de vértices en mundo para trazos dibujados
     const drawnPts = world.drawn.map((d) => getDrawnWorldPoints(d));
 
-    // 2. Colisiones de bolas de nieve con plataformas estáticas
+    // 3. Bolas de nieve contra plataformas estáticas
     for (const sb of world.snowballs) {
       for (const plat of world.platforms) {
         const hit = circleVsOrientedBox(
@@ -911,13 +740,13 @@ export function stepPhysicsWorld(world: PhysicsWorld, dtTotal: number): void {
             hit.ny,
             hit.pen,
             plat.restitution,
-            plat.isBouncy ? 0.08 : 0.025
+            0.015
           );
           if (plat.isBouncy && resolved && plat.bouncePulse < 0.65) {
             const nx = Math.sin(plat.angle);
             const ny = -Math.cos(plat.angle);
             sb.vx = clamp(sb.vx * 0.72 + nx * 460, -640, 640);
-            sb.vy = clamp(Math.min(sb.vy, 0) * 0.25 + ny * 620, -720, -420);
+            sb.vy = clamp(Math.min(sb.vy, 0) * 0.25 + ny * 640, -740, -440);
             plat.bouncePulse = 1;
             world.onBouncyHit?.(sb, plat);
           }
@@ -925,82 +754,70 @@ export function stepPhysicsWorld(world: PhysicsWorld, dtTotal: number): void {
       }
     }
 
-    // 3. Colisiones de bolas de nieve con balancines
+    // 4. Bolas de nieve contra balancines
     for (const ss of world.seesaws) {
       const cos = Math.cos(ss.angle);
       const sin = Math.sin(ss.angle);
       const ssRef = makeSeesawRigidRef(ss);
       for (const sb of world.snowballs) {
-        resolveCircleVsBoxBody(sb, sb.radius, ssRef, ss.hw, ss.hh, cos, sin, 0.16, 0.04);
+        resolveCircleVsBoxBody(sb, sb.radius, ssRef, ss.hw, ss.hh, cos, sin, 0.14, 0.025);
       }
       ss.omega = ssRef.omega;
     }
 
-    // 4. Colisiones de trazos dibujados con plataformas estáticas y balancines
+    // 5. Bolas de hielo dinámicas (boulders) contra plataformas, balancines y puentes
     for (let i = 0; i < world.drawn.length; i++) {
       const d = world.drawn[i];
-      const pts = drawnPts[i];
-      let grounded = false;
+      if (d.isStatic) continue;
 
       for (const plat of world.platforms) {
         STATIC_REF.x = plat.x;
         STATIC_REF.y = plat.y;
-        const hit = resolveDrawnVsBox(
+        resolveCircleVsBoxBody(
           d,
-          pts,
+          d.radius,
           STATIC_REF,
           plat.hw,
           plat.hh,
           plat.cos,
           plat.sin,
-          plat.isBouncy ? 0.65 : 0.08,
-          plat.friction
+          plat.isBouncy ? 0.75 : 0.2,
+          0.35
         );
-        if (hit) grounded = true;
       }
 
       for (const ss of world.seesaws) {
         const cos = Math.cos(ss.angle);
         const sin = Math.sin(ss.angle);
         const ssRef = makeSeesawRigidRef(ss);
-        const hit = resolveDrawnVsBox(
-          d,
-          pts,
-          ssRef,
-          ss.hw,
-          ss.hh,
-          cos,
-          sin,
-          0.08,
-          0.8
-        );
+        resolveCircleVsBoxBody(d, d.radius, ssRef, ss.hw, ss.hh, cos, sin, 0.15, 0.55);
         ss.omega = ssRef.omega;
-        if (hit) grounded = true;
       }
 
-      // Micro-estabilización cuando un puente o rampa descansa sobre plataformas
-      if (grounded && Math.hypot(d.vx, d.vy) < 28 && Math.abs(d.omega) < 0.35) {
-        d.vx *= 0.86;
-        d.vy *= 0.86;
-        d.omega *= 0.82;
+      for (let j = 0; j < world.drawn.length; j++) {
+        if (i === j) continue;
+        const other = world.drawn[j];
+        if (!other.isStatic && j < i) continue;
+        resolveCircleVsDrawn(d, d.radius, other, drawnPts[j], 0.18, 0.35);
       }
     }
 
-    // 5. Colisiones de bolas de nieve con trazos dibujados (baja fricción para rodar suave)
+    // 6. Bolas de nieve contra puentes de hielo y bolas de empuje (súper resbaladizo para rodar fácil)
     for (const sb of world.snowballs) {
       for (let i = 0; i < world.drawn.length; i++) {
-        resolveCircleVsDrawn(sb, sb.radius, world.drawn[i], drawnPts[i], 0.18, 0.03);
+        const d = world.drawn[i];
+        resolveCircleVsDrawn(
+          sb,
+          sb.radius,
+          d,
+          drawnPts[i],
+          d.kind === "boulder" ? 0.45 : 0.12,
+          0.012
+        );
       }
     }
 
-    // 6. Colisiones entre trazos dibujados
-    for (let i = 0; i < world.drawn.length; i++) {
-      for (let j = i + 1; j < world.drawn.length; j++) {
-        resolveDrawnVsDrawn(world.drawn[i], drawnPts[i], world.drawn[j], drawnPts[j]);
-      }
-    }
-
-    // 7. Colisiones entre bolas de nieve
+    // 7. Bolas de nieve entre sí
     for (let i = 0; i < world.snowballs.length; i++) {
       for (let j = i + 1; j < world.snowballs.length; j++) {
         const a = world.snowballs[i];
@@ -1021,8 +838,8 @@ export function stepPhysicsWorld(world: PhysicsWorld, dtTotal: number): void {
             nx,
             ny,
             minDist - dist,
-            0.2,
-            0.25
+            0.18,
+            0.2
           );
         }
       }
@@ -1047,7 +864,6 @@ export function stepPhysicsWorld(world: PhysicsWorld, dtTotal: number): void {
         b.x -= corrX * (b.invMass / totalInv);
         b.y -= corrY * (b.invMass / totalInv);
 
-        // Igualar velocidades suavemente para que rueden juntas
         const rvx = (b.vx - a.vx) * 0.14;
         const rvy = (b.vy - a.vy) * 0.14;
         a.vx += rvx * (a.invMass / totalInv);
