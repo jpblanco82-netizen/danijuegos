@@ -272,6 +272,108 @@ const GAMES: GameCardConfig[] = [
       </div>
     ),
   },
+  {
+    id: "sombras",
+    href: "/juegos/sombras",
+    title: "Sombras",
+    speech: "¡A buscar las sombras, Dani!",
+    gradient: "from-indigo-400 via-violet-500 to-purple-600",
+    borderBottom: "border-b-indigo-900",
+    badgeBg: "bg-indigo-950/25",
+    renderArt: () => (
+      <div className="relative flex items-center justify-center gap-2 w-36 h-24 sm:w-40 sm:h-28 animate-float-slow">
+        <span
+          className="text-5xl sm:text-6xl leading-none select-none"
+          style={{ filter: "brightness(0) saturate(0) drop-shadow(0 4px 6px rgba(0,0,0,0.3))" }}
+        >
+          🦕
+        </span>
+        <span className="text-2xl font-black text-yellow-200">→</span>
+        <span className="text-5xl sm:text-6xl leading-none drop-shadow-md">🦕</span>
+      </div>
+    ),
+  },
+  {
+    id: "series",
+    href: "/juegos/series",
+    title: "Series",
+    speech: "¡A completar el trenecito de series, Dani!",
+    gradient: "from-rose-400 via-orange-400 to-amber-500",
+    borderBottom: "border-b-orange-800",
+    badgeBg: "bg-orange-950/25",
+    renderArt: () => (
+      <div className="relative flex items-center justify-center gap-1.5 w-36 h-24 sm:w-40 sm:h-28 animate-float-slow">
+        <span className="w-10 h-11 rounded-xl bg-white/95 flex items-center justify-center text-2xl shadow-md">🍎</span>
+        <span className="w-10 h-11 rounded-xl bg-white/95 flex items-center justify-center text-2xl shadow-md">🍌</span>
+        <span className="w-10 h-11 rounded-xl bg-yellow-200 border-2 border-dashed border-white flex items-center justify-center text-2xl font-black text-amber-800 shadow-md">?</span>
+      </div>
+    ),
+  },
+  {
+    id: "puzzle",
+    href: "/juegos/puzzle",
+    title: "Puzzles",
+    speech: "¡Vamos a armar puzzles gigantes, Dani!",
+    gradient: "from-teal-400 via-emerald-500 to-green-600",
+    borderBottom: "border-b-emerald-900",
+    badgeBg: "bg-emerald-950/25",
+    renderArt: () => (
+      <div className="relative grid grid-cols-2 gap-1 w-26 h-24 sm:w-28 sm:h-26 p-1.5 rounded-2xl bg-white/25 animate-float-slow">
+        <span className="rounded-lg bg-sky-200 flex items-center justify-center text-2xl shadow-sm">🚀</span>
+        <span className="rounded-lg bg-yellow-200 flex items-center justify-center text-2xl shadow-sm">⭐</span>
+        <span className="rounded-lg bg-emerald-200 flex items-center justify-center text-2xl shadow-sm">🦕</span>
+        <span className="rounded-lg bg-white/80 border-2 border-dashed border-white flex items-center justify-center text-xl font-black text-emerald-700">🧩</span>
+      </div>
+    ),
+  },
+  {
+    id: "letras",
+    href: "/juegos/letras",
+    title: "Letras",
+    speech: "¡Vamos a jugar con las letras, Dani!",
+    gradient: "from-yellow-400 via-amber-400 to-rose-400",
+    borderBottom: "border-b-rose-700",
+    badgeBg: "bg-amber-950/25",
+    renderArt: () => (
+      <div className="relative flex items-center justify-center gap-1.5 w-36 h-24 sm:w-40 sm:h-28 animate-float-slow">
+        <span className="w-11 h-12 rounded-2xl bg-white border-3 border-sky-300 shadow-lg flex items-center justify-center text-3xl font-black text-sky-600 -rotate-6">A</span>
+        <span className="w-11 h-12 rounded-2xl bg-white border-3 border-rose-300 shadow-lg flex items-center justify-center text-3xl font-black text-rose-500 rotate-3">B</span>
+        <span className="w-11 h-12 rounded-2xl bg-white border-3 border-emerald-300 shadow-lg flex items-center justify-center text-3xl font-black text-emerald-600 -rotate-3">C</span>
+      </div>
+    ),
+  },
+  {
+    id: "laberinto",
+    href: "/juegos/laberinto",
+    title: "Laberinto",
+    speech: "¡Vamos a buscar el camino en el laberinto, Dani!",
+    gradient: "from-lime-400 via-emerald-500 to-teal-600",
+    borderBottom: "border-b-teal-900",
+    badgeBg: "bg-teal-950/25",
+    renderArt: () => (
+      <div className="relative flex items-center justify-center gap-2 w-36 h-24 sm:w-40 sm:h-28 animate-float-slow">
+        <span className="text-4xl sm:text-5xl drop-shadow-md">🐰</span>
+        <span className="px-2 py-0.5 rounded-full bg-white/80 text-emerald-700 text-lg font-black">➜</span>
+        <span className="text-4xl sm:text-5xl drop-shadow-md">🥕</span>
+      </div>
+    ),
+  },
+  {
+    id: "ordenar",
+    href: "/juegos/ordenar",
+    title: "Ordenar",
+    speech: "¡A ordenar de pequeño a grande, Dani!",
+    gradient: "from-sky-400 via-cyan-500 to-teal-500",
+    borderBottom: "border-b-cyan-800",
+    badgeBg: "bg-cyan-950/25",
+    renderArt: () => (
+      <div className="relative flex items-end justify-center gap-1.5 w-36 h-24 sm:w-40 sm:h-28 pb-1 animate-float-slow">
+        <span className="text-2xl leading-none drop-shadow-sm">🦕</span>
+        <span className="text-4xl leading-none drop-shadow-sm">🦕</span>
+        <span className="text-6xl leading-none drop-shadow-md">🦕</span>
+      </div>
+    ),
+  },
 ];
 
 export default function HomePage() {
@@ -291,6 +393,12 @@ export default function HomePage() {
     contar: [],
     nieve: [],
     colorear: [],
+    sombras: [],
+    series: [],
+    puzzle: [],
+    letras: [],
+    laberinto: [],
+    ordenar: [],
   });
 
   useEffect(() => {
@@ -422,8 +530,11 @@ export default function HomePage() {
         </div>
       </header>
 
-      {/* Rejilla de tarjetas gigantes del parque */}
-      <section className="relative z-10 flex-1 min-h-0 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 auto-rows-fr gap-3 sm:gap-4 items-stretch py-1">
+      {/* Rejilla de tarjetas gigantes del parque (scroll suave para los 14 juegos) */}
+      <section
+        style={{ touchAction: "pan-y" }}
+        className="relative z-10 flex-1 min-h-0 overflow-y-auto pr-0.5 pb-2 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 auto-rows-max gap-3 sm:gap-4 items-stretch py-1"
+      >
         {GAMES.filter((g) => !hiddenGames.includes(g.id)).map((game) => {
           const doneCount = completedLevels[game.id]?.length ?? 0;
           const totalForGame = getTotalLevelsForGame(game.id);
@@ -435,7 +546,7 @@ export default function HomePage() {
                 playTap();
                 speak(game.speech);
               }}
-              className={`group relative rounded-[2rem] sm:rounded-[2.25rem] bg-gradient-to-b ${game.gradient} border-[5px] border-white border-b-[10px] ${game.borderBottom} shadow-xl flex flex-col items-center justify-center gap-2 sm:gap-3 p-3 sm:p-4 active:translate-y-1.5 transition-transform overflow-hidden`}
+              className={`group relative min-h-[168px] sm:min-h-[192px] rounded-[2rem] sm:rounded-[2.25rem] bg-gradient-to-b ${game.gradient} border-[5px] border-white border-b-[10px] ${game.borderBottom} shadow-xl flex flex-col items-center justify-center gap-2 sm:gap-3 p-3 sm:p-4 active:translate-y-1.5 transition-transform overflow-hidden`}
             >
               {/* Brillo superior tipo juguete */}
               <div className="pointer-events-none absolute top-0 inset-x-5 h-8 rounded-b-full bg-white/25" />

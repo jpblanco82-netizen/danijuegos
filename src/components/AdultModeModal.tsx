@@ -42,6 +42,12 @@ const GAME_LIST: Array<{ id: GameId; emoji: string; name: string }> = [
   { id: "contar", emoji: "🐥", name: "Contar" },
   { id: "nieve", emoji: "⛄", name: "Muñeco" },
   { id: "colorear", emoji: "🖍️", name: "Colorear" },
+  { id: "sombras", emoji: "🐾", name: "Sombras" },
+  { id: "series", emoji: "🚂", name: "Series" },
+  { id: "puzzle", emoji: "🧩", name: "Puzzles" },
+  { id: "letras", emoji: "🔤", name: "Letras" },
+  { id: "laberinto", emoji: "🐰", name: "Laberinto" },
+  { id: "ordenar", emoji: "📏", name: "Ordenar" },
 ];
 
 interface AdultModeModalProps {

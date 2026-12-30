@@ -29,7 +29,7 @@ export function CelebrationOverlay({
   starsEarned,
   emoji = "🎉",
   level,
-  totalLevels = 50,
+  totalLevels = 150,
   onPlayAgain,
   onNextLevel,
 }: CelebrationOverlayProps) {

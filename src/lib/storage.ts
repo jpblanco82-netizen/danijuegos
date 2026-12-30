@@ -6,19 +6,31 @@ export type GameId =
   | "intruso"
   | "contar"
   | "nieve"
-  | "colorear";
+  | "colorear"
+  | "sombras"
+  | "series"
+  | "puzzle"
+  | "letras"
+  | "laberinto"
+  | "ordenar";
 
-export const TOTAL_LEVELS_PER_GAME = 50;
+export const TOTAL_LEVELS_PER_GAME = 150;
 
 export const GAME_TOTAL_LEVELS: Record<GameId, number> = {
-  memory: 50,
-  burbujas: 50,
-  pizarra: 50,
-  xilofono: 50,
-  intruso: 50,
-  contar: 50,
+  memory: 150,
+  burbujas: 150,
+  pizarra: 150,
+  xilofono: 150,
+  intruso: 150,
+  contar: 150,
   nieve: 150,
-  colorear: 50,
+  colorear: 150,
+  sombras: 150,
+  series: 150,
+  puzzle: 150,
+  letras: 150,
+  laberinto: 150,
+  ordenar: 150,
 };
 
 export function getTotalLevelsForGame(gameId: GameId): number {
@@ -34,6 +46,12 @@ export const ALL_GAME_IDS: GameId[] = [
   "contar",
   "nieve",
   "colorear",
+  "sombras",
+  "series",
+  "puzzle",
+  "letras",
+  "laberinto",
+  "ordenar",
 ];
 
 export type ProgressCategory =
@@ -44,7 +62,13 @@ export type ProgressCategory =
   | "intrusosFound"
   | "countingWins"
   | "snowmenBuilt"
-  | "drawingsColored";
+  | "drawingsColored"
+  | "shadowsMatched"
+  | "seriesSolved"
+  | "puzzlesSolved"
+  | "lettersSolved"
+  | "mazesSolved"
+  | "orderingSolved";
 
 export type CompletedLevelsMap = Record<GameId, number[]>;
 
@@ -58,6 +82,12 @@ export interface GameProgress {
   countingWins: number;
   snowmenBuilt: number;
   drawingsColored: number;
+  shadowsMatched: number;
+  seriesSolved: number;
+  puzzlesSolved: number;
+  lettersSolved: number;
+  mazesSolved: number;
+  orderingSolved: number;
   completedLevels: CompletedLevelsMap;
   seenStickerIds: string[];
   muted: boolean;
@@ -79,6 +109,12 @@ function createEmptyLevels(): CompletedLevelsMap {
     contar: [],
     nieve: [],
     colorear: [],
+    sombras: [],
+    series: [],
+    puzzle: [],
+    letras: [],
+    laberinto: [],
+    ordenar: [],
   };
 }
 
@@ -92,6 +128,12 @@ const DEFAULT_PROGRESS: GameProgress = {
   countingWins: 0,
   snowmenBuilt: 0,
   drawingsColored: 0,
+  shadowsMatched: 0,
+  seriesSolved: 0,
+  puzzlesSolved: 0,
+  lettersSolved: 0,
+  mazesSolved: 0,
+  orderingSolved: 0,
   completedLevels: createEmptyLevels(),
   seenStickerIds: [],
   muted: false,
@@ -163,6 +205,12 @@ export function getProgress(): GameProgress {
       countingWins: typeof parsed.countingWins === "number" ? Math.max(0, Math.floor(parsed.countingWins)) : 0,
       snowmenBuilt: typeof parsed.snowmenBuilt === "number" ? Math.max(0, Math.floor(parsed.snowmenBuilt)) : 0,
       drawingsColored: typeof parsed.drawingsColored === "number" ? Math.max(0, Math.floor(parsed.drawingsColored)) : 0,
+      shadowsMatched: typeof parsed.shadowsMatched === "number" ? Math.max(0, Math.floor(parsed.shadowsMatched)) : 0,
+      seriesSolved: typeof parsed.seriesSolved === "number" ? Math.max(0, Math.floor(parsed.seriesSolved)) : 0,
+      puzzlesSolved: typeof parsed.puzzlesSolved === "number" ? Math.max(0, Math.floor(parsed.puzzlesSolved)) : 0,
+      lettersSolved: typeof parsed.lettersSolved === "number" ? Math.max(0, Math.floor(parsed.lettersSolved)) : 0,
+      mazesSolved: typeof parsed.mazesSolved === "number" ? Math.max(0, Math.floor(parsed.mazesSolved)) : 0,
+      orderingSolved: typeof parsed.orderingSolved === "number" ? Math.max(0, Math.floor(parsed.orderingSolved)) : 0,
       completedLevels: sanitizeLevels(parsed.completedLevels),
       seenStickerIds: Array.isArray(parsed.seenStickerIds)
         ? Array.from(

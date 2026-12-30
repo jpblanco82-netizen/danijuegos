@@ -28,6 +28,16 @@ export const NUMBER_WORDS: Record<number, string> = {
   18: "dieciocho",
   19: "diecinueve",
   20: "veinte",
+  21: "veintiuno",
+  22: "veintidós",
+  23: "veintitrés",
+  24: "veinticuatro",
+  25: "veinticinco",
+  26: "veintiséis",
+  27: "veintisiete",
+  28: "veintiocho",
+  29: "veintinueve",
+  30: "treinta",
 };
 
 /* ============================================================================
@@ -212,31 +222,48 @@ function memoryGridForPairs(pairs: number): string {
   if (pairs === 5) return "grid-cols-2 sm:grid-cols-5 grid-rows-5 sm:grid-rows-2 max-w-5xl";
   if (pairs === 6) return "grid-cols-3 sm:grid-cols-4 grid-rows-4 sm:grid-rows-3 max-w-4xl";
   if (pairs === 7) return "grid-cols-4 sm:grid-cols-7 grid-rows-4 sm:grid-rows-2 max-w-6xl";
-  return "grid-cols-4 grid-rows-4 max-w-4xl";
+  if (pairs === 8) return "grid-cols-4 grid-rows-4 max-w-4xl";
+  if (pairs === 9) return "grid-cols-3 sm:grid-cols-6 grid-rows-6 sm:grid-rows-3 max-w-5xl";
+  return "grid-cols-4 sm:grid-cols-5 grid-rows-5 sm:grid-rows-4 max-w-5xl";
 }
 
-export const MEMORY_LEVELS: MemoryLevelConfig[] = Array.from({ length: 50 }, (_, idx) => {
+export const MEMORY_LEVELS: MemoryLevelConfig[] = Array.from({ length: 150 }, (_, idx) => {
   const level = idx + 1;
+  const tier = level <= 50 ? 1 : level <= 100 ? 2 : 3;
   const pairs =
-    level <= 2 ? 2 :
-    level <= 7 ? 3 :
-    level <= 15 ? 4 :
-    level <= 25 ? 5 :
-    level <= 36 ? 6 :
-    level <= 44 ? 7 : 8;
+    tier === 1
+      ? level <= 2 ? 2 :
+        level <= 7 ? 3 :
+        level <= 15 ? 4 :
+        level <= 25 ? 5 :
+        level <= 36 ? 6 :
+        level <= 44 ? 7 : 8
+      : tier === 2
+        ? level <= 65 ? 6 :
+          level <= 82 ? 7 :
+          level <= 94 ? 8 : 9
+        : level <= 115 ? 8 :
+          level <= 135 ? 9 : 10;
 
   const isMilestone = level % 10 === 0;
   const poolKey = MEMORY_POOL_ORDER[idx % MEMORY_POOL_ORDER.length];
   const pool = MEMORY_POOLS[poolKey];
 
   let items: MemoryItem[];
-  if (isMilestone) {
-    // Niveles 10, 20, 30, 40, 50: mezclas especiales de mundos
+  if (isMilestone || pairs > pool.items.length) {
+    const usedIds = new Set<string>();
     const mixed: MemoryItem[] = [];
-    for (let k = 0; k < pairs; k++) {
-      const pKey = MEMORY_POOL_ORDER[(idx + k) % MEMORY_POOL_ORDER.length];
+    for (let k = 0; mixed.length < pairs && k < 40; k++) {
+      const pKey =
+        !isMilestone && k < pool.items.length
+          ? poolKey
+          : MEMORY_POOL_ORDER[(idx + k) % MEMORY_POOL_ORDER.length];
       const pItems = MEMORY_POOLS[pKey].items;
-      mixed.push(pItems[(Math.floor(idx / 10) + k) % pItems.length]);
+      const candidate = pItems[(Math.floor(idx / 5) + k) % pItems.length];
+      if (!usedIds.has(candidate.id)) {
+        usedIds.add(candidate.id);
+        mixed.push(candidate);
+      }
     }
     items = mixed;
   } else {
@@ -244,7 +271,10 @@ export const MEMORY_LEVELS: MemoryLevelConfig[] = Array.from({ length: 50 }, (_,
     items = Array.from({ length: pairs }, (_, k) => pool.items[(offset + k) % pool.items.length]);
   }
 
-  const starsReward = pairs <= 3 ? 2 : pairs <= 5 ? 3 : pairs <= 7 ? 4 : 5;
+  const starsReward =
+    tier === 1
+      ? pairs <= 3 ? 2 : pairs <= 5 ? 3 : 4
+      : tier === 2 ? 4 : 5;
   const stageNum = Math.floor(idx / MEMORY_POOL_ORDER.length) + 1;
 
   return {
@@ -284,21 +314,27 @@ export interface BubbleLevelConfig extends LevelMeta {
 
 const BUBBLE_MODE_CYCLE: BubbleMode[] = ["colors", "numbers", "mixed"];
 
-export const BUBBLE_LEVELS: BubbleLevelConfig[] = Array.from({ length: 50 }, (_, idx) => {
+export const BUBBLE_LEVELS: BubbleLevelConfig[] = Array.from({ length: 150 }, (_, idx) => {
   const level = idx + 1;
+  const tier = level <= 50 ? 1 : level <= 100 ? 2 : 3;
   const mode: BubbleMode =
     level === 1 ? "colors" :
     level === 2 ? "numbers" :
     level % 10 === 0 ? "mixed" :
+    tier === 3 && idx % 3 !== 1 ? "mixed" :
     BUBBLE_MODE_CYCLE[idx % BUBBLE_MODE_CYCLE.length];
 
   const maxNumber =
-    level <= 4 ? 3 :
-    level <= 10 ? 5 :
-    level <= 16 ? 7 :
-    level <= 26 ? 10 :
-    level <= 34 ? 12 :
-    level <= 42 ? 15 : 20;
+    tier === 1
+      ? level <= 4 ? 3 :
+        level <= 10 ? 5 :
+        level <= 16 ? 7 :
+        level <= 26 ? 10 :
+        level <= 34 ? 12 :
+        level <= 42 ? 15 : 20
+      : tier === 2
+        ? level <= 75 ? 20 : 25
+        : level <= 125 ? 25 : 30;
 
   const colorCount =
     level <= 3 ? 3 :
@@ -306,21 +342,34 @@ export const BUBBLE_LEVELS: BubbleLevelConfig[] = Array.from({ length: 50 }, (_,
     level <= 18 ? 6 : 7;
 
   const bubbleCount =
-    level <= 4 ? 4 :
-    level <= 12 ? 5 :
-    level <= 22 ? 6 :
-    level <= 34 ? 7 :
-    level <= 44 ? 8 : 9;
+    tier === 1
+      ? level <= 4 ? 4 :
+        level <= 12 ? 5 :
+        level <= 22 ? 6 :
+        level <= 34 ? 7 :
+        level <= 44 ? 8 : 9
+      : tier === 2
+        ? level <= 75 ? 8 : 9
+        : level <= 125 ? 9 : 10;
 
   const goalPops =
-    level <= 5 ? 4 :
-    level <= 14 ? 5 :
-    level <= 24 ? 6 :
-    level <= 34 ? 7 :
-    level <= 44 ? 8 : 10;
+    tier === 1
+      ? level <= 5 ? 4 :
+        level <= 14 ? 5 :
+        level <= 24 ? 6 :
+        level <= 34 ? 7 :
+        level <= 44 ? 8 : 10
+      : tier === 2
+        ? level <= 75 ? 9 : 10
+        : level <= 125 ? 10 : 12;
 
-  const speedBase = Math.min(46, 16 + Math.floor(level * 0.6));
-  const starsReward = level <= 10 ? 2 : level <= 25 ? 3 : level <= 40 ? 4 : 5;
+  const speedBase =
+    tier === 1
+      ? Math.min(44, 16 + Math.floor(level * 0.55))
+      : tier === 2
+        ? Math.min(54, 34 + Math.floor((level - 50) * 0.4))
+        : Math.min(64, 44 + Math.floor((level - 100) * 0.4));
+  const starsReward = tier === 1 ? (level <= 15 ? 2 : 3) : tier === 2 ? 4 : 5;
 
   const isMilestone = level % 10 === 0;
   const emoji = isMilestone
@@ -403,30 +452,40 @@ const PIZARRA_TEMPLATES: Array<{
   { guide: "arcoiris", emoji: "🌈", title: "Arcoíris", favColor: "rojo", favColorName: "rojo" },
 ];
 
-export const PIZARRA_LEVELS: PizarraLevelConfig[] = Array.from({ length: 50 }, (_, idx) => {
+export const PIZARRA_LEVELS: PizarraLevelConfig[] = Array.from({ length: 150 }, (_, idx) => {
   const level = idx + 1;
   const tpl = PIZARRA_TEMPLATES[idx % PIZARRA_TEMPLATES.length];
-  const world = Math.floor(idx / 10) + 1; // 1..5
+  const world = Math.floor(idx / 10) + 1;
+  const tier = level <= 50 ? 1 : level <= 100 ? 2 : 3;
 
   const minColors =
-    level <= 4 ? 1 :
-    level <= 12 ? 2 :
-    level <= 22 ? 3 :
-    level <= 34 ? 4 :
-    level <= 44 ? 5 : 6;
+    tier === 1
+      ? level <= 4 ? 1 :
+        level <= 12 ? 2 :
+        level <= 22 ? 3 :
+        level <= 34 ? 4 :
+        level <= 44 ? 5 : 6
+      : tier === 2
+        ? level <= 75 ? 5 : 6
+        : level <= 125 ? 6 : 7;
 
   const requireRainbow =
-    level === 10 ||
-    level === 15 ||
-    level === 20 ||
-    (level >= 24 && level % 2 === 0) ||
-    level >= 41;
+    tier === 1
+      ? level === 10 || level === 15 || level === 20 || (level >= 24 && level % 2 === 0) || level >= 41
+      : tier === 2
+        ? level % 2 === 0 || level >= 80
+        : true;
 
   const requiredColorId =
-    level <= 18 || level % 3 === 1 ? tpl.favColor : undefined;
+    level <= 18 || level % 2 === 1 ? tpl.favColor : undefined;
 
-  const minStrokes = Math.min(9, 2 + Math.floor(level / 6));
-  const starsReward = world <= 1 ? 2 : world <= 2 ? 3 : world <= 4 ? 4 : 5;
+  const minStrokes =
+    tier === 1
+      ? Math.min(8, 2 + Math.floor(level / 6))
+      : tier === 2
+        ? Math.min(10, 7 + Math.floor((level - 50) / 14))
+        : Math.min(12, 9 + Math.floor((level - 100) / 14));
+  const starsReward = tier === 1 ? (world <= 2 ? 2 : 3) : tier === 2 ? 4 : 5;
 
   let objective: string;
   if (minColors === 1 && requiredColorId) {
@@ -526,16 +585,46 @@ const BASE_SONGS: Array<{ emoji: string; title: string; notes: number[] }> = [
   { emoji: "👑", title: "Gran Final", notes: [0, 1, 2, 3, 4, 5, 6, 7, 7, 5, 4, 2, 0, 2, 4, 5, 7, 6, 5, 4, 3, 2, 1, 0] },
 ];
 
-export const SONG_LEVELS: SongLevelConfig[] = BASE_SONGS.map((song, idx) => {
+export const SONG_LEVELS: SongLevelConfig[] = Array.from({ length: 150 }, (_, idx) => {
   const level = idx + 1;
-  const world = Math.floor(idx / 10) + 1;
+  const tier = level <= 50 ? 1 : level <= 100 ? 2 : 3;
+  const baseIdx = idx % BASE_SONGS.length;
+  const base = BASE_SONGS[baseIdx];
+
+  let notes: number[];
+  if (tier === 1) {
+    notes = base.notes;
+  } else if (tier === 2) {
+    // Etapa 2 (51–100): melodías ampliadas con motivo musical extra (16–24 notas)
+    const partner = BASE_SONGS[(baseIdx + 17) % BASE_SONGS.length];
+    const targetLen = 16 + Math.floor(((level - 51) / 50) * 9);
+    notes = [...base.notes, ...partner.notes.map((n) => (n + 1) % 8)].slice(0, targetLen);
+  } else {
+    // Etapa 3 (101–150): grandes conciertos con frases completas (22–30 notas)
+    const partner = BASE_SONGS[(baseIdx + 29) % BASE_SONGS.length];
+    const targetLen = 22 + Math.floor(((level - 101) / 50) * 9);
+    const reversed = [...base.notes].reverse();
+    notes = [...base.notes, ...partner.notes, ...reversed].slice(0, targetLen);
+  }
+
+  const isMilestone = level % 10 === 0;
+  const starsReward = tier === 1 ? (level <= 20 ? 2 : 3) : tier === 2 ? 4 : 5;
+  const title =
+    tier === 1
+      ? base.title
+      : tier === 2
+        ? `${base.title} +`
+        : isMilestone
+          ? `Gran Concierto ${level / 10}`
+          : `${base.title} Pro`;
+
   return {
     level,
-    emoji: song.emoji,
-    title: song.title,
-    objective: `Toca ${song.notes.length} notas`,
-    notes: song.notes,
-    starsReward: world <= 1 ? 2 : world <= 2 ? 3 : world <= 4 ? 4 : 5,
+    emoji: isMilestone ? "👑" : base.emoji,
+    title,
+    objective: `Toca ${notes.length} notas`,
+    notes,
+    starsReward,
   };
 });
 
@@ -629,7 +718,10 @@ function intrusoLayout(cardCount: number): { gridClass: string; emojiSizeClass: 
   if (cardCount === 9) {
     return { gridClass: "grid-cols-3 grid-rows-3 max-w-4xl", emojiSizeClass: "text-6xl sm:text-7xl" };
   }
-  return { gridClass: "grid-cols-3 sm:grid-cols-4 grid-rows-4 sm:grid-rows-3 max-w-5xl", emojiSizeClass: "text-5xl sm:text-6xl" };
+  if (cardCount === 12) {
+    return { gridClass: "grid-cols-3 sm:grid-cols-4 grid-rows-4 sm:grid-rows-3 max-w-5xl", emojiSizeClass: "text-5xl sm:text-6xl" };
+  }
+  return { gridClass: "grid-cols-4 grid-rows-4 max-w-4xl", emojiSizeClass: "text-4xl sm:text-5xl" };
 }
 
 const INTRUSO_TITLES = [
@@ -637,28 +729,45 @@ const INTRUSO_TITLES = [
   "Dinos", "Parque", "Colores", "Caritas", "Detective",
 ];
 
-export const INTRUSO_LEVELS: IntrusoLevelConfig[] = Array.from({ length: 50 }, (_, idx) => {
+export const INTRUSO_LEVELS: IntrusoLevelConfig[] = Array.from({ length: 150 }, (_, idx) => {
   const level = idx + 1;
-  const tier = Math.min(5, Math.floor(idx / 10) + 1) as 1 | 2 | 3 | 4 | 5;
+  const stage = level <= 50 ? 1 : level <= 100 ? 2 : 3;
+  const tier = (
+    stage === 1
+      ? Math.min(5, Math.floor(idx / 10) + 1)
+      : stage === 2
+        ? (level <= 65 ? 3 : level <= 85 ? 4 : 5)
+        : (level <= 120 ? 4 : 5)
+  ) as 1 | 2 | 3 | 4 | 5;
+
   const cardCount =
-    level <= 3 ? 3 :
-    level <= 12 ? 4 :
-    level <= 26 ? 6 :
-    level <= 36 ? 8 :
-    level <= 44 ? 9 : 12;
+    stage === 1
+      ? level <= 3 ? 3 :
+        level <= 12 ? 4 :
+        level <= 26 ? 6 :
+        level <= 36 ? 8 :
+        level <= 44 ? 9 : 12
+      : stage === 2
+        ? level <= 68 ? 8 :
+          level <= 86 ? 9 : 12
+        : level <= 118 ? 12 : 16;
 
   const goalRounds =
-    level <= 4 ? 3 :
-    level <= 14 ? 4 :
-    level <= 26 ? 5 :
-    level <= 38 ? 6 :
-    level <= 46 ? 7 : 8;
+    stage === 1
+      ? level <= 4 ? 3 :
+        level <= 14 ? 4 :
+        level <= 26 ? 5 :
+        level <= 38 ? 6 :
+        level <= 46 ? 7 : 8
+      : stage === 2
+        ? level <= 75 ? 6 : 7
+        : level <= 125 ? 7 : 8;
 
   const pool = INTRUSO_TIERS[tier];
   const offset = (idx * 2) % pool.length;
-  const templates = Array.from({ length: 5 }, (_, k) => pool[(offset + k) % pool.length]);
+  const templates = Array.from({ length: 6 }, (_, k) => pool[(offset + k) % pool.length]);
   const layout = intrusoLayout(cardCount);
-  const starsReward = tier <= 1 ? 2 : tier <= 2 ? 3 : tier <= 4 ? 4 : 5;
+  const starsReward = stage === 1 ? (level <= 15 ? 2 : 3) : stage === 2 ? 4 : 5;
   const isMilestone = level % 10 === 0;
 
   return {
@@ -690,59 +799,73 @@ export interface CountingLevelConfig extends LevelMeta {
 
 const COUNTING_EMOJIS = ["🐥", "🦋", "🍓", "🐢", "🐠", "🚗", "🦕", "🐶", "🍎", "🚀"];
 
-export const COUNTING_LEVELS: CountingLevelConfig[] = Array.from({ length: 50 }, (_, idx) => {
+export const COUNTING_LEVELS: CountingLevelConfig[] = Array.from({ length: 150 }, (_, idx) => {
   const level = idx + 1;
-  const world = Math.floor(idx / 10) + 1;
+  const tier = level <= 50 ? 1 : level <= 100 ? 2 : 3;
   const isMilestone = level % 10 === 0;
 
-  // Rango numérico progresivo (1-3 hasta 6-15)
   let minCount = 1;
   let maxCount = 3;
   let distractors = 0;
 
-  if (level <= 4) {
-    minCount = 1; maxCount = 3;
-  } else if (level <= 8) {
-    minCount = 1; maxCount = 4;
-  } else if (level <= 12) {
-    minCount = 2; maxCount = 5;
-  } else if (level <= 16) {
-    minCount = 2; maxCount = 6;
-  } else if (level <= 20) {
-    minCount = 3; maxCount = 7;
-  } else if (level <= 24) {
-    minCount = 4; maxCount = 8;
-  } else if (level <= 28) {
-    minCount = 4; maxCount = 9;
-  } else if (level <= 32) {
-    minCount = 5; maxCount = 10;
-  } else if (level <= 38) {
-    // Mundo 4: Conteo selectivo (2 tipos mezclados!)
-    minCount = 2; maxCount = 7; distractors = 3;
-  } else if (level <= 44) {
-    // Conteo más alto hasta 12 (alternando selectivo)
-    if (level % 2 === 0) {
-      minCount = 3; maxCount = 8; distractors = 4;
+  if (tier === 1) {
+    if (level <= 4) {
+      minCount = 1; maxCount = 3;
+    } else if (level <= 8) {
+      minCount = 1; maxCount = 4;
+    } else if (level <= 12) {
+      minCount = 2; maxCount = 5;
+    } else if (level <= 16) {
+      minCount = 2; maxCount = 6;
+    } else if (level <= 20) {
+      minCount = 3; maxCount = 7;
+    } else if (level <= 24) {
+      minCount = 4; maxCount = 8;
+    } else if (level <= 28) {
+      minCount = 4; maxCount = 9;
+    } else if (level <= 32) {
+      minCount = 5; maxCount = 10;
+    } else if (level <= 38) {
+      minCount = 2; maxCount = 7; distractors = 3;
+    } else if (level <= 44) {
+      if (level % 2 === 0) {
+        minCount = 3; maxCount = 8; distractors = 4;
+      } else {
+        minCount = 7; maxCount = 12; distractors = 0;
+      }
     } else {
-      minCount = 7; maxCount = 12; distractors = 0;
+      if (level % 2 === 0) {
+        minCount = 4; maxCount = 9; distractors = 5;
+      } else {
+        minCount = 8; maxCount = 15; distractors = 0;
+      }
+    }
+  } else if (tier === 2) {
+    // Etapa 2 (51–100): conteo hasta 16 y conteo selectivo frecuente
+    if (level % 2 === 0) {
+      minCount = 4; maxCount = level <= 75 ? 10 : 12; distractors = 4;
+    } else {
+      minCount = 7; maxCount = level <= 75 ? 14 : 16; distractors = 0;
     }
   } else {
-    // Mundo 5 final (45-50): hasta 15 o selectivo experto
+    // Etapa 3 (101–150): conteo hasta 20 y selectivo avanzado
     if (level % 2 === 0) {
-      minCount = 4; maxCount = 9; distractors = 5;
+      minCount = 5; maxCount = level <= 125 ? 12 : 14; distractors = 5;
     } else {
-      minCount = 8; maxCount = 15; distractors = 0;
+      minCount = 10; maxCount = level <= 125 ? 18 : 20; distractors = 0;
     }
   }
 
   const choiceCount = level <= 3 ? 2 : level <= 22 ? 3 : 4;
   const goalRounds =
-    level <= 5 ? 3 :
-    level <= 15 ? 4 :
-    level <= 30 ? 5 :
-    level <= 44 ? 6 : 7;
+    tier === 1
+      ? level <= 5 ? 3 :
+        level <= 15 ? 4 :
+        level <= 30 ? 5 :
+        level <= 44 ? 6 : 7
+      : tier === 2 ? 6 : 7;
 
-  const starsReward = world <= 1 ? 2 : world <= 2 ? 3 : world <= 4 ? 4 : 5;
+  const starsReward = tier === 1 ? (level <= 15 ? 2 : 3) : tier === 2 ? 4 : 5;
   const emoji = isMilestone ? "👑" : COUNTING_EMOJIS[idx % COUNTING_EMOJIS.length];
   const title = isMilestone
     ? `Reto ${level / 10}`
@@ -1706,12 +1829,12 @@ export interface ColorearLevelConfig extends LevelMeta {
   starsReward: number;
 }
 
-export const COLOREAR_LEVELS: ColorearLevelConfig[] = Array.from({ length: 50 }, (_, idx) => {
+export const COLOREAR_LEVELS: ColorearLevelConfig[] = Array.from({ length: 150 }, (_, idx) => {
   const level = idx + 1;
   const world = Math.floor(idx / 10) + 1;
+  const tier = level <= 50 ? 1 : level <= 100 ? 2 : 3;
   const isMilestone = level % 10 === 0;
 
-  // Orden progresivo: Mundo 1 empieza por dibujos fáciles, luego mezcla toda la colección de 20
   let templateId: ColoringTemplateId;
   if (level <= 20) {
     templateId = COLORING_TEMPLATE_ORDER[idx];
@@ -1722,18 +1845,28 @@ export const COLOREAR_LEVELS: ColorearLevelConfig[] = Array.from({ length: 50 },
   const tpl = COLORING_TEMPLATES[templateId];
   const totalRegions = tpl.regions.length;
   const minRegions =
-    world === 1
-      ? Math.max(4, Math.ceil(totalRegions * 0.6))
-      : world <= 3
-        ? Math.max(5, Math.ceil(totalRegions * 0.75))
+    tier === 1
+      ? world === 1
+        ? Math.max(4, Math.ceil(totalRegions * 0.6))
+        : world <= 3
+          ? Math.max(5, Math.ceil(totalRegions * 0.75))
+          : totalRegions
+      : tier === 2
+        ? Math.max(6, Math.ceil(totalRegions * 0.85))
         : totalRegions;
-  const minColors = world === 1 ? 2 : world <= 3 ? 3 : 4;
-  const starsReward = world <= 1 ? 2 : world <= 2 ? 3 : world <= 4 ? 4 : 5;
+
+  const rawMinColors =
+    tier === 1
+      ? world === 1 ? 2 : world <= 3 ? 3 : 4
+      : tier === 2 ? 5 : 6;
+  const minColors = Math.min(totalRegions, rawMinColors);
+
+  const starsReward = tier === 1 ? (world <= 2 ? 2 : 3) : tier === 2 ? 4 : 5;
   const edition = Math.floor(idx / 20) + 1;
 
   const objective =
     minRegions >= totalRegions
-      ? `Colorea todo (${totalRegions} partes)`
+      ? `Colorea todo con ${minColors}+ colores`
       : `Colorea ${minRegions} partes con ${minColors} colores`;
 
   return {
