@@ -1,4 +1,5 @@
 export const STARS_PER_STICKER = 10;
+export const TOTAL_STICKERS = 1000;
 
 export interface StickerDef {
   id: string;
@@ -11,21 +12,69 @@ export interface StickerDef {
   borderColor: string;
 }
 
+export interface StickerVolumeMeta {
+  index: number;
+  emoji: string;
+  title: string;
+  label: string;
+  start: number;
+  end: number;
+  color: string;
+}
+
 export interface StickerPageMeta {
   index: number;
+  volumeIndex: number;
   emoji: string;
   label: string;
   start: number;
   end: number;
 }
 
-export const STICKER_PAGES: StickerPageMeta[] = [
-  { index: 0, emoji: "🦕", label: "1–20", start: 1, end: 20 },
-  { index: 1, emoji: "🖍️", label: "21–40", start: 21, end: 40 },
-  { index: 2, emoji: "🔤", label: "41–60", start: 41, end: 60 },
-  { index: 3, emoji: "❄️", label: "61–80", start: 61, end: 80 },
-  { index: 4, emoji: "👑", label: "81–100", start: 81, end: 100 },
+export const STICKER_VOLUMES: StickerVolumeMeta[] = [
+  { index: 0, emoji: "🦕", title: "Parque Mágico", label: "1–100", start: 1, end: 100, color: "from-emerald-400 to-teal-500 border-b-teal-700" },
+  { index: 1, emoji: "🦁", title: "Safari Animal", label: "101–200", start: 101, end: 200, color: "from-amber-400 to-orange-500 border-b-orange-700" },
+  { index: 2, emoji: "🚀", title: "Aventura Espacial", label: "201–300", start: 201, end: 300, color: "from-indigo-400 to-blue-600 border-b-indigo-800" },
+  { index: 3, emoji: "🍓", title: "Dulces y Frutas", label: "301–400", start: 301, end: 400, color: "from-rose-400 to-pink-500 border-b-rose-700" },
+  { index: 4, emoji: "🚂", title: "Súper Vehículos", label: "401–500", start: 401, end: 500, color: "from-sky-400 to-blue-500 border-b-blue-700" },
+  { index: 5, emoji: "🌈", title: "Naturaleza Viva", label: "501–600", start: 501, end: 600, color: "from-lime-400 to-emerald-600 border-b-emerald-800" },
+  { index: 6, emoji: "🎵", title: "Música y Arte", label: "601–700", start: 601, end: 700, color: "from-fuchsia-400 to-purple-500 border-b-purple-700" },
+  { index: 7, emoji: "🐉", title: "Reino de Cuentos", label: "701–800", start: 701, end: 800, color: "from-violet-400 to-indigo-600 border-b-indigo-800" },
+  { index: 8, emoji: "🐳", title: "Océano Profundo", label: "801–900", start: 801, end: 900, color: "from-cyan-400 to-sky-600 border-b-sky-800" },
+  { index: 9, emoji: "👑", title: "Salón Legendario", label: "901–1000", start: 901, end: 1000, color: "from-yellow-400 via-amber-400 to-orange-500 border-b-amber-700" },
 ];
+
+const PAGE_EMOJIS_BY_VOLUME: string[][] = [
+  ["🦕", "🖍️", "🔤", "❄️", "👑"],
+  ["🦁", "🐶", "🐘", "🦋", "🏆"],
+  ["🚀", "🪐", "🛸", "☄️", "🌌"],
+  ["🍓", "🍉", "🍦", "🎂", "🍭"],
+  ["🚗", "🚒", "🚂", "✈️", "⛵"],
+  ["🌻", "🌈", "⛄", "🏔️", "☀️"],
+  ["🎵", "🎸", "🎨", "🧩", "🎪"],
+  ["🦄", "🐉", "🏰", "🪄", "🛡️"],
+  ["🐠", "🐬", "🐙", "🦀", "🐳"],
+  ["💎", "⚡", "🦸", "🥇", "👑"],
+];
+
+export const STICKER_PAGES: StickerPageMeta[] = Array.from({ length: 50 }, (_, idx) => {
+  const volumeIndex = Math.floor(idx / 5);
+  const pageInVolume = idx % 5;
+  const start = idx * 20 + 1;
+  const end = start + 19;
+  return {
+    index: idx,
+    volumeIndex,
+    emoji: PAGE_EMOJIS_BY_VOLUME[volumeIndex]?.[pageInVolume] ?? "⭐",
+    label: `${start}–${end}`,
+    start,
+    end,
+  };
+});
+
+/* ============================================================================
+ * TOMO 1 (1–100): PEGATINAS ORIGINALES CONSERVADAS CON SUS MISMOS IDs
+ * ========================================================================== */
 
 const EXTRA_STICKERS_RAW: Array<[string, string, string, string, string, string]> = [
   // Página 2 continuación (31–40): Colorear, Puzzles, Sombras y Laberinto
@@ -50,7 +99,7 @@ const EXTRA_STICKERS_RAW: Array<[string, string, string, string, string, string]
   ["tambor-fiesta", "🥁", "Tambor Ritmo", "¡Pum, pum, pum! ¡A llevar el ritmo!", "from-rose-200 via-red-200 to-amber-200", "border-red-400"],
   ["trompeta-oro", "🎺", "Trompeta Real", "¡Fanfarria musical para el campeón!", "from-yellow-200 via-amber-300 to-orange-200", "border-amber-500"],
   ["violin-dulce", "🎻", "Violín Mágico", "¡Música suave para las estrellas!", "from-orange-200 via-amber-200 to-rose-200", "border-orange-500"],
-  ["corona-500", "🎖️", "Insignia 500", "¡Quinientas estrellas! ¡Mitad del gran álbum!", "from-amber-300 via-yellow-200 to-pink-200", "border-amber-500"],
+  ["corona-500", "🎖️", "Insignia 500", "¡Quinientas estrellas! ¡Mitad del primer tomo!", "from-amber-300 via-yellow-200 to-pink-200", "border-amber-500"],
   ["pollito-contar", "🐥", "Pollito Pío", "¡Pío, pío! ¡Cuenta conmigo!", "from-yellow-200 via-lime-200 to-amber-200", "border-yellow-500"],
   ["manzana-serie", "🍎", "Manzana Roja", "¡Primera pieza de tu trenecito de series!", "from-rose-200 via-red-200 to-pink-200", "border-red-500"],
   ["platano-serie", "🍌", "Plátano Feliz", "¡Energía amarilla para jugar sin parar!", "from-yellow-200 via-amber-200 to-lime-200", "border-yellow-500"],
@@ -84,7 +133,7 @@ const EXTRA_STICKERS_RAW: Array<[string, string, string, string, string, string]
   ["tractor-campo", "🚜", "Tractor Fuerte", "¡Trabajando alegre en la granja!", "from-lime-200 via-green-200 to-yellow-200", "border-green-500"],
   ["estrella-800", "💫", "Órbita Dorada", "¡Ochocientas estrellas! ¡Eres asombroso!", "from-amber-200 via-indigo-200 to-yellow-200", "border-indigo-500"],
 
-  // Página 5 (81–100): Súper Campeón Legendario
+  // Página 5 (81–100): Súper Campeón del Primer Tomo
   ["avion-nubes", "✈️", "Avión Viajero", "¡Volando por encima de las nubes!", "from-sky-200 via-cyan-200 to-indigo-200", "border-sky-500"],
   ["barco-pirata", "🏴‍☠️", "Tesoro Pirata", "¡Buscando cofres llenos de estrellas!", "from-amber-200 via-slate-200 to-orange-200", "border-amber-600"],
   ["volcan-dino", "🌋", "Volcán Dino", "¡Aventura prehistórica gigante!", "from-orange-200 via-red-200 to-amber-200", "border-red-500"],
@@ -103,8 +152,8 @@ const EXTRA_STICKERS_RAW: Array<[string, string, string, string, string, string]
   ["capa-heroe", "🦸", "Súper Campeón", "¡Vuelas con tus poderes de imaginación!", "from-rose-200 via-sky-200 to-yellow-200", "border-rose-500"],
   ["copa-platino", "🥇", "Medalla Número 1", "¡Número uno en todos los juegos!", "from-yellow-200 via-amber-300 to-yellow-300", "border-amber-500"],
   ["estrella-galaxia", "🌌", "Galaxia Mágica", "¡Un universo entero de estrellas!", "from-indigo-300 via-purple-300 to-pink-200", "border-purple-600"],
-  ["corona-diamante", "💠", "Cristal Real", "¡Solo falta una pegatina para el gran final!", "from-cyan-200 via-blue-200 to-fuchsia-200", "border-blue-500"],
-  ["leyenda-1000", "👑", "Leyenda 1000 ⭐", "¡Mil estrellas! ¡Has completado las cien pegatinas de campeón!", "from-yellow-300 via-amber-300 to-pink-300", "border-amber-600"],
+  ["corona-diamante", "💠", "Cristal Real", "¡Una gema brillante para el primer tomo!", "from-cyan-200 via-blue-200 to-fuchsia-200", "border-blue-500"],
+  ["leyenda-1000", "👑", "Corona Tomo 1", "¡Mil estrellas! ¡Primer tomo de cien pegatinas completado!", "from-yellow-300 via-amber-300 to-pink-300", "border-amber-600"],
 ];
 
 const BASE_STICKERS: StickerDef[] = [
@@ -140,7 +189,7 @@ const BASE_STICKERS: StickerDef[] = [
   { id: "super-estrella", number: 30, starsRequired: 300, emoji: "🌟", name: "Súper Estrella", phrase: "¡Súper estrella por trescientas estrellas!", gradient: "from-yellow-200 via-amber-300 to-pink-200", borderColor: "border-yellow-500" },
 ];
 
-export const STICKERS: StickerDef[] = [
+const FIRST_100_STICKERS: StickerDef[] = [
   ...BASE_STICKERS,
   ...EXTRA_STICKERS_RAW.map(([id, emoji, name, phrase, gradient, borderColor], idx) => {
     const number = BASE_STICKERS.length + idx + 1;
@@ -157,16 +206,336 @@ export const STICKERS: StickerDef[] = [
   }),
 ];
 
+/* ============================================================================
+ * TOMOS 2 AL 10 (101–1000): 900 NUEVAS PEGATINAS EN 9 COLECCIONES TEMÁTICAS
+ * ========================================================================== */
+
+interface ThemeSeed {
+  emoji: string;
+  name: string;
+  phrase: string;
+}
+
+const EDITION_STYLES: Array<{
+  suffix: string;
+  phraseBoost: string;
+  gradient: string;
+  borderColor: string;
+}> = [
+  {
+    suffix: "",
+    phraseBoost: "¡Qué pegatina tan genial!",
+    gradient: "from-sky-100 via-emerald-100 to-amber-100",
+    borderColor: "border-emerald-400",
+  },
+  {
+    suffix: " Brillante",
+    phraseBoost: "¡Brilla un montón en tu álbum!",
+    gradient: "from-yellow-200 via-amber-200 to-orange-200",
+    borderColor: "border-amber-500",
+  },
+  {
+    suffix: " Arcoíris",
+    phraseBoost: "¡Llena de colores mágicos!",
+    gradient: "from-pink-200 via-yellow-200 to-sky-200",
+    borderColor: "border-pink-400",
+  },
+  {
+    suffix: " Cristal",
+    phraseBoost: "¡Edición cristal súper especial!",
+    gradient: "from-cyan-200 via-sky-200 to-indigo-200",
+    borderColor: "border-cyan-500",
+  },
+  {
+    suffix: " Real",
+    phraseBoost: "¡Edición real de gran campeón!",
+    gradient: "from-fuchsia-200 via-purple-200 to-amber-200",
+    borderColor: "border-purple-500",
+  },
+];
+
+// 9 tomos (2..10), cada uno con 20 pegatinas base x 5 ediciones = 100 pegatinas por tomo (900 nuevas)
+const VOLUME_SEEDS: ThemeSeed[][] = [
+  // Tomo 2 (101–200): Safari Animal
+  [
+    { emoji: "🦁", name: "León Safari", phrase: "¡Ruge con alegría el rey del safari!" },
+    { emoji: "🐯", name: "Tigre Saltarín", phrase: "¡Qué rápido salta este tigre simpático!" },
+    { emoji: "🐘", name: "Elefante Feliz", phrase: "¡Ducha de agua con su gran trompa!" },
+    { emoji: "🦒", name: "Jirafa Nube", phrase: "¡Saluda a las nubes desde lo más alto!" },
+    { emoji: "🦓", name: "Cebra Veloz", phrase: "¡Rayas blancas y negras corriendo libre!" },
+    { emoji: "🦛", name: "Hipopótamo", phrase: "¡Chapotea contento en el río!" },
+    { emoji: "🦏", name: "Rinoceronte", phrase: "¡Fuerte y muy buen amigo!" },
+    { emoji: "🦘", name: "Canguro Salto", phrase: "¡Boing, boing! ¡Salta súper lejos!" },
+    { emoji: "🦥", name: "Perezoso", phrase: "¡Se echa una siesta en su ramita!" },
+    { emoji: "🐒", name: "Monito Travieso", phrase: "¡Colgando de liana en liana!" },
+    { emoji: "🦜", name: "Loro Colores", phrase: "¡Repite tu nombre con mucha gracia!" },
+    { emoji: "🦩", name: "Flamenco Rosa", phrase: "¡Hace equilibrio sobre una patita!" },
+    { emoji: "🦚", name: "Pavo Real", phrase: "¡Abre su cola llena de colores!" },
+    { emoji: "🦔", name: "Erizo Bolita", phrase: "¡Pequeñito y muy curioso!" },
+    { emoji: "🐿️", name: "Ardilla Listilla", phrase: "¡Guarda bellotas en su árbol!" },
+    { emoji: "🦌", name: "Ciervo Bosque", phrase: "¡Corre ligero por el bosque!" },
+    { emoji: "🐺", name: "Lobito Luna", phrase: "¡Aúlla bajito a las estrellas!" },
+    { emoji: "🦝", name: "Mapache Jugón", phrase: "¡Le encanta descubrir tesoros!" },
+    { emoji: "🦙", name: "Llama Alegre", phrase: "¡Suave y siempre sonriendo!" },
+    { emoji: "🐪", name: "Camello Dunas", phrase: "¡Viaja por la arena dorada!" },
+  ],
+  // Tomo 3 (201–300): Aventura Espacial
+  [
+    { emoji: "🚀", name: "Cohete Turbo", phrase: "¡Tres, dos, uno, despegue!" },
+    { emoji: "🛸", name: "Nave Ovni", phrase: "¡Volando entre constelaciones!" },
+    { emoji: "🪐", name: "Saturno Anillos", phrase: "¡Sus anillos giran como un hula hoop!" },
+    { emoji: "🌍", name: "Planeta Tierra", phrase: "¡Nuestro precioso hogar azul!" },
+    { emoji: "🌕", name: "Luna Llena", phrase: "¡Brilla enorme en la noche!" },
+    { emoji: "🌙", name: "Media Luna", phrase: "¡Parece un tobogán en el cielo!" },
+    { emoji: "⭐", name: "Estrella Guía", phrase: "¡Ilumina el camino de los astronautas!" },
+    { emoji: "🌟", name: "Estrella Fugaz", phrase: "¡Pide un deseo mágico!" },
+    { emoji: "☄️", name: "Cometa Luz", phrase: "¡Deja una cola luminosa!" },
+    { emoji: "🌌", name: "Vía Láctea", phrase: "¡Millones de estrellas juntas!" },
+    { emoji: "🧑‍🚀", name: "Capitán Espacial", phrase: "¡Explorando nuevos mundos!" },
+    { emoji: "🤖", name: "Robot Cósmico", phrase: "¡Bip, bop! ¡Ayudante de la nave!" },
+    { emoji: "👾", name: "Marcianito", phrase: "¡Un amigo simpático del espacio!" },
+    { emoji: "🛰️", name: "Satélite", phrase: "¡Da vueltas saludando desde arriba!" },
+    { emoji: "🔭", name: "Telescopio", phrase: "¡Mira qué cerca se ven los planetas!" },
+    { emoji: "💫", name: "Órbita Feliz", phrase: "¡Girando y bailando sin gravedad!" },
+    { emoji: "✨", name: "Polvo Estelar", phrase: "¡Chispas brillantes por todas partes!" },
+    { emoji: "☀️", name: "Sol Dorado", phrase: "¡La estrella más grande y calentita!" },
+    { emoji: "🌠", name: "Lluvia Estrellas", phrase: "¡Un espectáculo precioso en el cielo!" },
+    { emoji: "🛸", name: "Flota Galáctica", phrase: "¡Misión espacial superada!" },
+  ],
+  // Tomo 4 (301–400): Dulces y Frutas
+  [
+    { emoji: "🍓", name: "Fresa Roja", phrase: "¡Dulce y fresquita para merendar!" },
+    { emoji: "🍉", name: "Sandía Jugosa", phrase: "¡Qué rica en los días de sol!" },
+    { emoji: "🍎", name: "Manzana Cruji", phrase: "¡Crujiente y llena de vitaminas!" },
+    { emoji: "🍌", name: "Plátano Energía", phrase: "¡Te da fuerza para jugar mucho!" },
+    { emoji: "🍇", name: "Racimo Uvas", phrase: "¡Bolitas moradas riquísimas!" },
+    { emoji: "🍍", name: "Piña Tropical", phrase: "¡Con su corona verde de reina!" },
+    { emoji: "🍒", name: "Cerezas Dobles", phrase: "¡Dos cerecitas inseparables!" },
+    { emoji: "🍑", name: "Melocotón", phrase: "¡Suavecito como un peluche!" },
+    { emoji: "🥝", name: "Kiwi Verde", phrase: "¡Verde brillante por dentro!" },
+    { emoji: "🍊", name: "Naranja Zumo", phrase: "¡Sabor alegre de primavera!" },
+    { emoji: "🍦", name: "Cucurucho", phrase: "¡Qué fresquito este helado!" },
+    { emoji: "🍨", name: "Copa Helado", phrase: "¡Con sirope y bolitas de colores!" },
+    { emoji: "🧁", name: "Magdalena", phrase: "¡Con crema rosa por encima!" },
+    { emoji: "🎂", name: "Tarta Velas", phrase: "¡A soplar y pedir un deseo!" },
+    { emoji: "🍩", name: "Donut Rosa", phrase: "¡Redondito con chispas dulces!" },
+    { emoji: "🍪", name: "Galleta Choco", phrase: "¡Recién salida del horno!" },
+    { emoji: "🍭", name: "Piruleta Espiral", phrase: "¡De todos los colores del arcoíris!" },
+    { emoji: "🍬", name: "Caramelo", phrase: "¡Envuelto en papel brillante!" },
+    { emoji: "🥞", name: "Tortitas Miel", phrase: "¡Desayuno de súper campeones!" },
+    { emoji: "🍕", name: "Pizza Fiesta", phrase: "¡Porción gigante para celebrar!" },
+  ],
+  // Tomo 5 (401–500): Súper Vehículos
+  [
+    { emoji: "🚗", name: "Coche Rojo", phrase: "¡Pi, pi! ¡De paseo por la ciudad!" },
+    { emoji: "🚙", name: "Todoterreno", phrase: "¡Sube montañas sin esfuerzo!" },
+    { emoji: "🚕", name: "Taxi Amarillo", phrase: "¡Siempre listo para llevar amigos!" },
+    { emoji: "🚌", name: "Autobús Cole", phrase: "¡Todos a bordo cantando!" },
+    { emoji: "🚒", name: "Camión Bomberos", phrase: "¡Nino, nino! ¡Al rescate!" },
+    { emoji: "🚑", name: "Ambulancia", phrase: "¡Ayudando siempre con cariño!" },
+    { emoji: "🚓", name: "Coche Policía", phrase: "¡Cuidando el parque de juegos!" },
+    { emoji: "🚜", name: "Tractor Granja", phrase: "¡Ruedas enormes por el campo!" },
+    { emoji: "🚚", name: "Camión Carga", phrase: "¡Trae cajas llenas de juguetes!" },
+    { emoji: "🏎️", name: "Fórmula Uno", phrase: "¡Zuuuuum! ¡Campeón del circuito!" },
+    { emoji: "🚂", name: "Locomotora", phrase: "¡Chú, chú! ¡A todo vapor!" },
+    { emoji: "🚄", name: "Tren Bala", phrase: "¡Veloz como un rayo por las vías!" },
+    { emoji: "✈️", name: "Avión Alas", phrase: "¡Volando entre nubes de algodón!" },
+    { emoji: "🚁", name: "Helicóptero", phrase: "¡Sus hélices giran sin parar!" },
+    { emoji: "⛵", name: "Barco Vela", phrase: "¡El viento empuja sus velas!" },
+    { emoji: "🚤", name: "Lancha Rápida", phrase: "¡Saltando sobre las olitas!" },
+    { emoji: "🚢", name: "Gran Crucero", phrase: "¡Un barco gigante en el océano!" },
+    { emoji: "🚲", name: "Bicicleta", phrase: "¡A pedalear por el parque!" },
+    { emoji: "🛴", name: "Patinete", phrase: "¡Deslizando con mucho equilibrio!" },
+    { emoji: "🎈", name: "Globo Viajero", phrase: "¡Subiendo suave por el cielo azul!" },
+  ],
+  // Tomo 6 (501–600): Naturaleza Viva
+  [
+    { emoji: "🌻", name: "Girasol Feliz", phrase: "¡Siempre sonriendo al sol!" },
+    { emoji: "🌸", name: "Flor Cerezo", phrase: "¡Pétalos rosas bailando al viento!" },
+    { emoji: "🌺", name: "Flor Tropical", phrase: "¡Colores alegres de verano!" },
+    { emoji: "🌷", name: "Tulipán", phrase: "¡Crece alto en el jardín!" },
+    { emoji: "🌳", name: "Árbol Gigante", phrase: "¡Da sombra fresquita en el parque!" },
+    { emoji: "🌲", name: "Pino Bosque", phrase: "¡Verde todo el año!" },
+    { emoji: "🌴", name: "Palmera Playa", phrase: "¡Se mece con la brisa del mar!" },
+    { emoji: "🍀", name: "Trébol Suerte", phrase: "¡Cuatro hojitas de buena suerte!" },
+    { emoji: "🍄", name: "Seta Mágica", phrase: "¡Casita de los duendes del bosque!" },
+    { emoji: "🌈", name: "Arcoíris Doble", phrase: "¡Siete colores pintando el cielo!" },
+    { emoji: "⛄", name: "Muñeco Feliz", phrase: "¡Con su nariz de zanahoria!" },
+    { emoji: "❄️", name: "Estrella Nieve", phrase: "¡Cada copito es único y precioso!" },
+    { emoji: "🏔️", name: "Montaña Alta", phrase: "¡Con nieve blanca en la cima!" },
+    { emoji: "🌋", name: "Volcán Isla", phrase: "¡Una isla de aventuras increíbles!" },
+    { emoji: "🏝️", name: "Isla Tesoro", phrase: "¡Arena dorada y agua cristalina!" },
+    { emoji: "🦋", name: "Mariposa Azul", phrase: "¡Aletea suave de flor en flor!" },
+    { emoji: "🐝", name: "Abeja Obrera", phrase: "¡Hace miel dulce cada mañana!" },
+    { emoji: "🐞", name: "Mariquita Roja", phrase: "¡Con sus puntitos negros!" },
+    { emoji: "🐌", name: "Caracol Jardín", phrase: "¡Despacito pero siempre llega!" },
+    { emoji: "🌤️", name: "Sol y Nube", phrase: "¡Un día perfecto para jugar!" },
+  ],
+  // Tomo 7 (601–700): Música y Arte
+  [
+    { emoji: "🎵", name: "Nota Bailona", phrase: "¡La música alegra el corazón!" },
+    { emoji: "🎶", name: "Melodía Feliz", phrase: "¡Una canción inventada por ti!" },
+    { emoji: "🎸", name: "Guitarra Pop", phrase: "¡A dar un súper concierto!" },
+    { emoji: "🎹", name: "Piano Teclas", phrase: "¡Do, re, mi, fa, sol, la, si!" },
+    { emoji: "🥁", name: "Batería Ritmo", phrase: "¡Redoble de tambores!" },
+    { emoji: "🎺", name: "Trompeta Oro", phrase: "¡Suena como una gran fiesta!" },
+    { emoji: "🎻", name: "Violín Clásico", phrase: "¡Notas suaves y elegantes!" },
+    { emoji: "🎷", name: "Saxofón Jazz", phrase: "¡Qué ritmo tan divertido!" },
+    { emoji: "🎤", name: "Micrófono", phrase: "¡A cantar a todo volumen!" },
+    { emoji: "🎧", name: "Auriculares", phrase: "¡Escuchando el eco musical!" },
+    { emoji: "🎨", name: "Paleta Colores", phrase: "¡Mezcla colores y crea magia!" },
+    { emoji: "🖍️", name: "Crayón Color", phrase: "¡Listo para pintar el mundo!" },
+    { emoji: "🖌️", name: "Pincel Fino", phrase: "¡Trazos de auténtico artista!" },
+    { emoji: "🧩", name: "Puzzle Mágico", phrase: "¡Todas las piezas en su sitio!" },
+    { emoji: "🪁", name: "Cometa Viento", phrase: "¡Vuela muy alto en el parque!" },
+    { emoji: "⚽", name: "Balón Gol", phrase: "¡Gooool! ¡Qué gran jugada!" },
+    { emoji: "🏀", name: "Canasta", phrase: "¡Triple directo al aro!" },
+    { emoji: "🎪", name: "Carpa Circo", phrase: "¡Aplausos para la gran función!" },
+    { emoji: "🎭", name: "Teatro Risas", phrase: "¡Cuentos e historias divertidas!" },
+    { emoji: "🎡", name: "Noria Gigante", phrase: "¡Desde arriba se ve todo el parque!" },
+  ],
+  // Tomo 8 (701–800): Reino de Cuentos
+  [
+    { emoji: "🦄", name: "Unicornio Luz", phrase: "¡Galopa sobre el arcoíris!" },
+    { emoji: "🐉", name: "Dragón Verde", phrase: "¡Echa chispas de colores!" },
+    { emoji: "🏰", name: "Castillo Nubes", phrase: "¡Un reino lleno de aventuras!" },
+    { emoji: "👑", name: "Corona Dorada", phrase: "¡Brilla en la cabeza del campeón!" },
+    { emoji: "🪄", name: "Varita Estelar", phrase: "¡Puf! ¡Magia por todas partes!" },
+    { emoji: "🧙", name: "Mago Sabio", phrase: "¡Conoce mil trucos divertidos!" },
+    { emoji: "🧚", name: "Hada Bosque", phrase: "¡Alitas brillantes como el sol!" },
+    { emoji: "🧜", name: "Sirena Mar", phrase: "¡Canta canciones bajo las olas!" },
+    { emoji: "🦸", name: "Súper Héroe", phrase: "¡Siempre listo para ayudar!" },
+    { emoji: "🛡️", name: "Escudo Real", phrase: "¡Protege todas tus estrellas!" },
+    { emoji: "⚔️", name: "Espada Luz", phrase: "¡De los caballeros valientes!" },
+    { emoji: "🗝️", name: "Llave Mágica", phrase: "¡Abre cofres de cuentos!" },
+    { emoji: "📖", name: "Cuento Dorado", phrase: "¡Érase una vez un gran campeón!" },
+    { emoji: "🔮", name: "Bola Cristal", phrase: "¡Ve un futuro lleno de diversión!" },
+    { emoji: "🧞", name: "Genio Lámpara", phrase: "¡Tres deseos de pura alegría!" },
+    { emoji: "🦕", name: "Dino Cuento", phrase: "¡Un dinosaurio amigo de los reyes!" },
+    { emoji: "🦖", name: "Rey Dino", phrase: "¡El guardián del valle mágico!" },
+    { emoji: "🥚", name: "Huevo Dragón", phrase: "¡Sorpresa mágica en camino!" },
+    { emoji: "💎", name: "Gema Reino", phrase: "¡El tesoro del castillo!" },
+    { emoji: "🎆", name: "Fiesta Real", phrase: "¡Fuegos artificiales en el palacio!" },
+  ],
+  // Tomo 9 (801–900): Océano Profundo
+  [
+    { emoji: "🐳", name: "Ballena Gigante", phrase: "¡Lanza un chorrito de agua al cielo!" },
+    { emoji: "🐋", name: "Ballena Azul", phrase: "¡Nada tranquila por el océano!" },
+    { emoji: "🐬", name: "Delfín Saltarín", phrase: "¡Hace piruetas sobre las olas!" },
+    { emoji: "🐠", name: "Pez Tropical", phrase: "¡Rayas amarillas y azules!" },
+    { emoji: "🐟", name: "Pez Veloz", phrase: "¡Glu, glu, nadando en equipo!" },
+    { emoji: "🐡", name: "Pez Globo", phrase: "¡Se infla como una pelotita!" },
+    { emoji: "🦈", name: "Tiburón Amigo", phrase: "¡Un tiburón simpático y sonriente!" },
+    { emoji: "🐙", name: "Pulpo Artista", phrase: "¡Pinta con sus ocho bracitos!" },
+    { emoji: "🦑", name: "Calamar", phrase: "¡Nada rápido como un cohete marino!" },
+    { emoji: "🦀", name: "Cangrejo Rojo", phrase: "¡Camina de ladito por la arena!" },
+    { emoji: "🦞", name: "Langosta", phrase: "¡Exploradora del fondo del mar!" },
+    { emoji: "🦐", name: "Gamba Saltarina", phrase: "¡Pequeñita y muy ágil!" },
+    { emoji: "🐢", name: "Tortuga Marina", phrase: "¡Viaja por todos los mares!" },
+    { emoji: "🪼", name: "Medusa Neón", phrase: "¡Baila flotando con su luz!" },
+    { emoji: "🪸", name: "Coral Vivo", phrase: "¡Un jardín de colores bajo el agua!" },
+    { emoji: "🐚", name: "Caracola Mar", phrase: "¡Si la escuchas oyes las olas!" },
+    { emoji: "🦭", name: "Foca Aplauso", phrase: "¡Aplaude feliz con sus aletas!" },
+    { emoji: "🐧", name: "Pingüino Buceo", phrase: "¡Nada rapidísimo bajo el hielo!" },
+    { emoji: "⚓", name: "Ancla Capitán", phrase: "¡Parada en la bahía secreta!" },
+    { emoji: "🌊", name: "Ola Gigante", phrase: "¡Surfeando con mucha alegría!" },
+  ],
+  // Tomo 10 (901–1000): Salón Legendario
+  [
+    { emoji: "🏆", name: "Trofeo Leyenda", phrase: "¡Solo para los mejores jugadores!" },
+    { emoji: "🥇", name: "Oro Supremo", phrase: "¡Primer puesto en diversión!" },
+    { emoji: "🏅", name: "Medalla Honor", phrase: "¡Premio al esfuerzo y la sonrisa!" },
+    { emoji: "🎖️", name: "Insignia Estelar", phrase: "¡Un logro digno de aplausos!" },
+    { emoji: "💎", name: "Diamante Puro", phrase: "¡Resplandece como mil soles!" },
+    { emoji: "💠", name: "Cristal Mágico", phrase: "¡Brillo azul del salón real!" },
+    { emoji: "⚡", name: "Rayo Maestro", phrase: "¡Energía imparable en cada reto!" },
+    { emoji: "🔥", name: "Chispa Campeón", phrase: "¡Qué racha tan espectacular!" },
+    { emoji: "🌟", name: "Estrella Suprema", phrase: "¡La más brillante de todas!" },
+    { emoji: "💫", name: "Cometa Real", phrase: "¡Cruza todo el universo de juegos!" },
+    { emoji: "🌈", name: "Puente Estelar", phrase: "¡Une todos los mundos mágicos!" },
+    { emoji: "🚀", name: "Cohete Leyenda", phrase: "¡Llegando hasta el infinito!" },
+    { emoji: "🦕", name: "Dino Dorado", phrase: "¡El dinosaurio más legendario!" },
+    { emoji: "🦁", name: "León Dorado", phrase: "¡Valiente, listo y campeón!" },
+    { emoji: "🦄", name: "Unicornio Real", phrase: "¡Guardián del salón de pegatinas!" },
+    { emoji: "🐉", name: "Dragón Estelar", phrase: "¡Vuela entre galaxias brillantes!" },
+    { emoji: "🦸", name: "Súper Dani", phrase: "¡El héroe de todos los juegos!" },
+    { emoji: "🎉", name: "Gran Confeti", phrase: "¡Fiesta histórica en el parque!" },
+    { emoji: "🌌", name: "Universo Dani", phrase: "¡Todo el universo lleno de estrellas!" },
+    { emoji: "👑", name: "Gran Corona", phrase: "¡Campeón absoluto del gran álbum!" },
+  ],
+];
+
+const EXTRA_900_STICKERS: StickerDef[] = Array.from({ length: 900 }, (_, i) => {
+  const number = 101 + i;
+  const volumeOffset = Math.floor(i / 100); // 0..8 (Tomos 2..10)
+  const volumeNum = volumeOffset + 2; // 2..10
+  const posInVolume = i % 100; // 0..99
+  const editionIdx = Math.floor(posInVolume / 20); // 0..4 (5 páginas por tomo)
+  const seedIdx = posInVolume % 20;
+
+  const seeds = VOLUME_SEEDS[volumeOffset];
+  const seed = seeds[seedIdx];
+  const edition = EDITION_STYLES[editionIdx];
+
+  const isVolumeFinal = number % 100 === 0;
+  const isGrandFinal = number === TOTAL_STICKERS;
+
+  const name = isGrandFinal
+    ? "Súper Leyenda 1000"
+    : isVolumeFinal
+      ? `Corona Tomo ${volumeNum}`
+      : `${seed.name}${edition.suffix}`;
+
+  const phrase = isGrandFinal
+    ? "¡Diez mil estrellas! ¡Has completado las mil pegatinas de súper campeón!"
+    : isVolumeFinal
+      ? `¡Increíble! ¡Has completado el tomo ${volumeNum} con ${number} pegatinas!`
+      : `${seed.phrase} ${edition.phraseBoost}`;
+
+  return {
+    id: `vol${volumeNum}-s${number}`,
+    number,
+    starsRequired: number * STARS_PER_STICKER,
+    emoji: isGrandFinal ? "👑" : isVolumeFinal ? "🏆" : seed.emoji,
+    name,
+    phrase,
+    gradient: isGrandFinal
+      ? "from-yellow-300 via-amber-300 to-fuchsia-300"
+      : isVolumeFinal
+        ? "from-yellow-200 via-amber-300 to-orange-200"
+        : edition.gradient,
+    borderColor: isGrandFinal
+      ? "border-amber-600"
+      : isVolumeFinal
+        ? "border-amber-500"
+        : edition.borderColor,
+  };
+});
+
+export const STICKERS: StickerDef[] = [
+  ...FIRST_100_STICKERS,
+  ...EXTRA_900_STICKERS,
+];
+
 export function getUnlockedStickers(stars: number): StickerDef[] {
-  return STICKERS.filter((s) => stars >= s.starsRequired);
+  const count = Math.min(STICKERS.length, Math.max(0, Math.floor(stars / STARS_PER_STICKER)));
+  return STICKERS.slice(0, count);
 }
 
 export function getUnseenStickers(
   stars: number,
   seenStickerIds: string[]
 ): StickerDef[] {
+  const count = Math.min(STICKERS.length, Math.max(0, Math.floor(stars / STARS_PER_STICKER)));
+  if (count === 0) return [];
   const seen = new Set(seenStickerIds);
-  return STICKERS.filter((s) => stars >= s.starsRequired && !seen.has(s.id));
+  const result: StickerDef[] = [];
+  for (let i = 0; i < count; i++) {
+    if (!seen.has(STICKERS[i].id)) {
+      result.push(STICKERS[i]);
+    }
+  }
+  return result;
 }
 
 export function getNextStickerInfo(stars: number): {
@@ -174,10 +543,11 @@ export function getNextStickerInfo(stars: number): {
   currentStepStars: number;
   remaining: number;
 } {
-  const nextSticker = STICKERS.find((s) => stars < s.starsRequired) ?? null;
-  if (!nextSticker) {
+  const unlockedCount = Math.max(0, Math.floor(stars / STARS_PER_STICKER));
+  if (unlockedCount >= STICKERS.length) {
     return { nextSticker: null, currentStepStars: STARS_PER_STICKER, remaining: 0 };
   }
+  const nextSticker = STICKERS[unlockedCount];
   const prevThreshold = nextSticker.starsRequired - STARS_PER_STICKER;
   const currentStepStars = Math.max(0, stars - prevThreshold);
   const remaining = Math.max(0, nextSticker.starsRequired - stars);

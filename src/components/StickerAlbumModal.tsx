@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Lock, Sparkles, Star, X } from "lucide-react";
 import {
   getProgress,
@@ -13,6 +13,7 @@ import {
   getUnseenStickers,
   STARS_PER_STICKER,
   STICKER_PAGES,
+  STICKER_VOLUMES,
   STICKERS,
   type StickerDef,
 } from "@/lib/stickers";
@@ -52,7 +53,12 @@ export function StickerAlbumModal({ open, onClose }: StickerAlbumModalProps) {
       unseen[unseen.length - 1] ??
       getNextStickerInfo(p.stars).nextSticker ??
       STICKERS[STICKERS.length - 1];
-    setPageIdx(Math.min(STICKER_PAGES.length - 1, Math.floor((focusSticker.number - 1) / 20)));
+    setPageIdx(
+      Math.min(
+        STICKER_PAGES.length - 1,
+        Math.floor((focusSticker.number - 1) / 20)
+      )
+    );
 
     if (unseen.length === 1) {
       speak(`¡Nueva pegatina desbloqueada! ${unseen[0].name}.`);
@@ -65,13 +71,62 @@ export function StickerAlbumModal({ open, onClose }: StickerAlbumModalProps) {
     }
   }, [open]);
 
+  const unlockedCount = Math.min(
+    STICKERS.length,
+    Math.max(0, Math.floor(stars / STARS_PER_STICKER))
+  );
+
+  const unseenList = useMemo(
+    () => getUnseenStickers(stars, seenIds),
+    [stars, seenIds]
+  );
+
+  const unseenSet = useMemo(
+    () => new Set(unseenList.map((s) => s.id)),
+    [unseenList]
+  );
+
+  const unseenByVolume = useMemo(() => {
+    const flags = new Array<boolean>(STICKER_VOLUMES.length).fill(false);
+    for (const s of unseenList) {
+      const vIdx = Math.floor((s.number - 1) / 100);
+      if (vIdx >= 0 && vIdx < flags.length) flags[vIdx] = true;
+    }
+    return flags;
+  }, [unseenList]);
+
+  const unseenByPage = useMemo(() => {
+    const flags = new Array<boolean>(STICKER_PAGES.length).fill(false);
+    for (const s of unseenList) {
+      const pIdx = Math.floor((s.number - 1) / 20);
+      if (pIdx >= 0 && pIdx < flags.length) flags[pIdx] = true;
+    }
+    return flags;
+  }, [unseenList]);
+
   if (!open) return null;
 
-  const unlocked = getUnlockedStickers(stars);
-  const unseenSet = new Set(getUnseenStickers(stars, seenIds).map((s) => s.id));
   const nextInfo = getNextStickerInfo(stars);
   const currentPage = STICKER_PAGES[pageIdx] ?? STICKER_PAGES[0];
-  const visibleStickers = STICKERS.slice(currentPage.start - 1, currentPage.end);
+  const activeVolumeIdx = currentPage.volumeIndex;
+  const activeVolume = STICKER_VOLUMES[activeVolumeIdx] ?? STICKER_VOLUMES[0];
+  const volumePages = STICKER_PAGES.slice(
+    activeVolumeIdx * 5,
+    activeVolumeIdx * 5 + 5
+  );
+  const visibleStickers = STICKERS.slice(
+    currentPage.start - 1,
+    currentPage.end
+  );
+
+  const focusSticker =
+    unseenList[unseenList.length - 1] ??
+    nextInfo.nextSticker ??
+    STICKERS[STICKERS.length - 1];
+  const focusPageIdx = Math.min(
+    STICKER_PAGES.length - 1,
+    Math.floor((focusSticker.number - 1) / 20)
+  );
 
   const handleClose = () => {
     playTap();
@@ -96,8 +151,14 @@ export function StickerAlbumModal({ open, onClose }: StickerAlbumModalProps) {
 
       const rect = event.currentTarget.getBoundingClientRect();
       burstConfettiAt(
-        Math.max(0.1, Math.min(0.9, (rect.left + rect.width / 2) / window.innerWidth)),
-        Math.max(0.1, Math.min(0.9, (rect.top + rect.height / 2) / window.innerHeight))
+        Math.max(
+          0.1,
+          Math.min(0.9, (rect.left + rect.width / 2) / window.innerWidth)
+        ),
+        Math.max(
+          0.1,
+          Math.min(0.9, (rect.top + rect.height / 2) / window.innerHeight)
+        )
       );
 
       if (unseenSet.has(sticker.id)) {
@@ -129,9 +190,9 @@ export function StickerAlbumModal({ open, onClose }: StickerAlbumModalProps) {
         className="w-full max-w-4xl max-h-[92dvh] rounded-[2.5rem] bg-gradient-to-b from-amber-50 via-white to-sky-50 border-[6px] border-yellow-300 shadow-2xl flex flex-col overflow-hidden"
       >
         {/* Cabecera dorada del Álbum */}
-        <div className="shrink-0 px-5 sm:px-6 py-4 bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-400 text-amber-950 flex items-center justify-between gap-3 shadow-md">
+        <div className="shrink-0 px-4 sm:px-6 py-3.5 bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-400 text-amber-950 flex items-center justify-between gap-3 shadow-md">
           <div className="flex items-center gap-3 min-w-0">
-            <span className="w-13 h-13 rounded-2xl bg-white/90 shadow-md flex items-center justify-center text-3xl shrink-0">
+            <span className="w-12 h-12 sm:w-13 sm:h-13 rounded-2xl bg-white/90 shadow-md flex items-center justify-center text-3xl shrink-0">
               🏆
             </span>
             <div className="min-w-0">
@@ -139,42 +200,62 @@ export function StickerAlbumModal({ open, onClose }: StickerAlbumModalProps) {
                 Álbum de Pegatinas
               </h2>
               <p className="text-xs sm:text-sm font-extrabold text-amber-900/90">
-                Cada {STARS_PER_STICKER} estrellas ⭐ = ¡1 pegatina nueva! ({unlocked.length}/{STICKERS.length})
+                Cada {STARS_PER_STICKER} ⭐ = ¡1 pegatina! ·{" "}
+                {unlockedCount.toLocaleString("es-ES")}/
+                {STICKERS.length.toLocaleString("es-ES")}
               </p>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={handleClose}
-            aria-label="Cerrar álbum de pegatinas"
-            className="w-13 h-13 rounded-2xl bg-white/90 hover:bg-white text-rose-500 border-b-4 border-amber-600/30 shadow-md flex items-center justify-center active:scale-95 transition-transform shrink-0"
-          >
-            <X className="w-8 h-8" strokeWidth={3} />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            {pageIdx !== focusPageIdx && (
+              <button
+                type="button"
+                onClick={() => {
+                  playTap();
+                  setPageIdx(focusPageIdx);
+                }}
+                className="h-12 px-3 rounded-2xl bg-white/90 hover:bg-white text-amber-900 border-b-4 border-amber-600/30 shadow-md text-xs sm:text-sm font-black active:scale-95 transition-transform"
+              >
+                {unseenList.length > 0
+                  ? `Ir a ¡NUEVA!`
+                  : `Ir a #${focusSticker.number}`}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleClose}
+              aria-label="Cerrar álbum de pegatinas"
+              className="w-12 h-12 sm:w-13 sm:h-13 rounded-2xl bg-white/90 hover:bg-white text-rose-500 border-b-4 border-amber-600/30 shadow-md flex items-center justify-center active:scale-95 transition-transform shrink-0"
+            >
+              <X className="w-7 h-7 sm:w-8 sm:h-8" strokeWidth={3} />
+            </button>
+          </div>
         </div>
 
         {/* Barra de progreso hacia la próxima pegatina */}
-        <div className="shrink-0 px-5 sm:px-6 py-3 bg-amber-50/90 border-b-2 border-amber-200/70 flex items-center justify-between gap-3 flex-wrap">
+        <div className="shrink-0 px-4 sm:px-6 py-2.5 bg-amber-50/90 border-b-2 border-amber-200/70 flex items-center justify-between gap-3 flex-wrap">
           {nextInfo.nextSticker ? (
             <>
-              <div className="flex items-center gap-2.5">
-                <Star className="w-7 h-7 text-amber-500 fill-yellow-300 shrink-0" />
-                <span className="text-sm sm:text-base font-black text-slate-700">
-                  Próxima pegatina:{" "}
+              <div className="flex items-center gap-2">
+                <Star className="w-6 h-6 text-amber-500 fill-yellow-300 shrink-0" />
+                <span className="text-xs sm:text-base font-black text-slate-700">
+                  Próxima (#{nextInfo.nextSticker.number}):{" "}
                   <span className="text-amber-700">
                     {nextInfo.currentStepStars}/{STARS_PER_STICKER} ⭐
                   </span>
                 </span>
               </div>
 
-              <div className="flex-1 min-w-[160px] max-w-md h-5 rounded-full bg-white border-2 border-amber-200 overflow-hidden p-0.5 shadow-inner">
+              <div className="flex-1 min-w-[140px] max-w-md h-4 sm:h-5 rounded-full bg-white border-2 border-amber-200 overflow-hidden p-0.5 shadow-inner">
                 <div
                   className="h-full rounded-full bg-gradient-to-r from-amber-400 via-yellow-400 to-emerald-400 transition-all duration-500"
                   style={{
                     width: `${Math.max(
                       6,
-                      Math.round((nextInfo.currentStepStars / STARS_PER_STICKER) * 100)
+                      Math.round(
+                        (nextInfo.currentStepStars / STARS_PER_STICKER) * 100
+                      )
                     )}%`,
                   }}
                 />
@@ -186,59 +267,125 @@ export function StickerAlbumModal({ open, onClose }: StickerAlbumModalProps) {
               </div>
             </>
           ) : (
-            <div className="w-full flex items-center justify-center gap-2 text-lg font-black text-emerald-700">
+            <div className="w-full flex items-center justify-center gap-2 text-base sm:text-lg font-black text-emerald-700">
               <Sparkles className="w-6 h-6 text-amber-500" />
-              <span>👑 ¡Colección completa! ¡Eres un súper campeón!</span>
+              <span>
+                👑 ¡Colección completa de 1.000 pegatinas! ¡Eres una leyenda!
+              </span>
             </div>
           )}
         </div>
 
-        {/* Pestañas de las 5 páginas del álbum (20 pegatinas por página = 100 total) */}
-        <div className="shrink-0 px-4 sm:px-6 pt-3 pb-1 grid grid-cols-5 gap-2 bg-white/80">
-          {STICKER_PAGES.map((pg) => {
-            const pageStickers = STICKERS.slice(pg.start - 1, pg.end);
-            const pageUnlocked = pageStickers.filter(
-              (s) => stars >= s.starsRequired
-            ).length;
-            const pageHasNew = pageStickers.some((s) => unseenSet.has(s.id));
-            const isActive = pageIdx === pg.index;
+        {/* Contenido desplazable suavemente en tablet (10 tomos + 5 páginas + 20 pegatinas) */}
+        <div className="touch-scroll-y flex-1 min-h-0 p-3.5 sm:p-5 flex flex-col gap-3.5">
+          {/* Selector de 10 Tomos (100 pegatinas por tomo) */}
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 sm:gap-2">
+            {STICKER_VOLUMES.map((vol) => {
+              const volUnlocked = Math.max(
+                0,
+                Math.min(100, unlockedCount - vol.index * 100)
+              );
+              const volHasNew = unseenByVolume[vol.index];
+              const isActiveVol = activeVolumeIdx === vol.index;
 
-            return (
-              <button
-                key={pg.index}
-                type="button"
-                onClick={() => {
-                  playTap();
-                  setPageIdx(pg.index);
-                }}
-                className={`relative py-2 px-1 rounded-2xl border-3 border-b-4 flex flex-col items-center justify-center gap-0.5 transition-all active:scale-95 ${
-                  isActive
-                    ? "bg-gradient-to-b from-fuchsia-400 to-purple-500 border-white border-b-purple-700 text-white shadow-md scale-[1.03]"
-                    : "bg-amber-50/70 border-amber-100 border-b-amber-200 text-slate-700"
-                }`}
-              >
-                {pageHasNew && (
-                  <span className="absolute -top-1.5 -right-1 w-3.5 h-3.5 rounded-full bg-rose-500 border-2 border-white animate-bounce" />
-                )}
-                <span className="text-xl sm:text-2xl leading-none">{pg.emoji}</span>
-                <span className="text-xs sm:text-sm font-black tabular-nums leading-none">
-                  {pg.label}
-                </span>
-                <span
-                  className={`text-[11px] font-bold leading-none ${
-                    isActive ? "text-yellow-200" : "text-amber-600"
+              return (
+                <button
+                  key={vol.index}
+                  type="button"
+                  onClick={() => {
+                    playTap();
+                    setPageIdx(vol.index * 5);
+                  }}
+                  className={`relative py-1.5 px-2 rounded-2xl border-2 border-b-4 flex items-center justify-center gap-1.5 transition-all active:scale-95 ${
+                    isActiveVol
+                      ? `bg-gradient-to-b ${vol.color} border-white text-white shadow-md scale-[1.02]`
+                      : "bg-white border-amber-100 border-b-amber-200 text-slate-700"
                   }`}
                 >
-                  ⭐{pageUnlocked}/20
-                </span>
-              </button>
-            );
-          })}
-        </div>
+                  {volHasNew && (
+                    <span className="absolute -top-1.5 -right-1 w-3.5 h-3.5 rounded-full bg-rose-500 border-2 border-white animate-bounce" />
+                  )}
+                  <span className="text-lg sm:text-xl leading-none">
+                    {vol.emoji}
+                  </span>
+                  <div className="flex flex-col items-start leading-tight min-w-0">
+                    <span className="text-[11px] sm:text-xs font-black tabular-nums truncate">
+                      {vol.label}
+                    </span>
+                    <span
+                      className={`text-[10px] font-bold tabular-nums ${
+                        isActiveVol ? "text-yellow-100" : "text-amber-600"
+                      }`}
+                    >
+                      ⭐ {volUnlocked}/100
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
 
-        {/* Cuadrícula de pegatinas coleccionables de la página activa */}
-        <div className="touch-scroll-y flex-1 min-h-0 p-4 sm:p-6">
-          <div className="grid grid-cols-3 sm:grid-cols-5 gap-3 sm:gap-4">
+          {/* Título del tomo activo + sus 5 páginas de 20 pegatinas */}
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between gap-2 px-1">
+              <span className="text-sm sm:text-base font-black text-slate-700 flex items-center gap-1.5">
+                <span>{activeVolume.emoji}</span>
+                <span>
+                  Tomo {activeVolume.index + 1}: {activeVolume.title}
+                </span>
+              </span>
+              <span className="text-xs font-extrabold text-amber-700">
+                Página {(pageIdx % 5) + 1} de 5
+              </span>
+            </div>
+
+            <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
+              {volumePages.map((pg) => {
+                const pageUnlocked = Math.max(
+                  0,
+                  Math.min(20, unlockedCount - pg.index * 20)
+                );
+                const pageHasNew = unseenByPage[pg.index];
+                const isActive = pageIdx === pg.index;
+
+                return (
+                  <button
+                    key={pg.index}
+                    type="button"
+                    onClick={() => {
+                      playTap();
+                      setPageIdx(pg.index);
+                    }}
+                    className={`relative py-1.5 px-1 rounded-2xl border-2 border-b-4 flex flex-col items-center justify-center gap-0.5 transition-all active:scale-95 ${
+                      isActive
+                        ? "bg-gradient-to-b from-fuchsia-400 to-purple-500 border-white border-b-purple-700 text-white shadow-md scale-[1.03]"
+                        : "bg-amber-50/70 border-amber-100 border-b-amber-200 text-slate-700"
+                    }`}
+                  >
+                    {pageHasNew && (
+                      <span className="absolute -top-1.5 -right-1 w-3.5 h-3.5 rounded-full bg-rose-500 border-2 border-white animate-bounce" />
+                    )}
+                    <span className="text-lg sm:text-xl leading-none">
+                      {pg.emoji}
+                    </span>
+                    <span className="text-[11px] sm:text-xs font-black tabular-nums leading-none">
+                      {pg.label}
+                    </span>
+                    <span
+                      className={`text-[10px] font-bold leading-none tabular-nums ${
+                        isActive ? "text-yellow-200" : "text-amber-600"
+                      }`}
+                    >
+                      ⭐{pageUnlocked}/20
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Cuadrícula de 20 pegatinas de la página activa */}
+          <div className="grid grid-cols-3 sm:grid-cols-5 gap-3 sm:gap-3.5 pb-2">
             {visibleStickers.map((sticker) => {
               const isUnlocked = stars >= sticker.starsRequired;
               const isNew = unseenSet.has(sticker.id);
@@ -255,7 +402,7 @@ export function StickerAlbumModal({ open, onClose }: StickerAlbumModalProps) {
                       ? `Pegatina ${sticker.name}`
                       : `Pegatina bloqueada, necesita ${sticker.starsRequired} estrellas`
                   }
-                  className={`relative min-h-[118px] sm:min-h-[132px] rounded-[1.75rem] border-4 p-2.5 flex flex-col items-center justify-center gap-1 transition-all active:scale-95 ${
+                  className={`relative min-h-[116px] sm:min-h-[128px] rounded-[1.75rem] border-4 p-2.5 flex flex-col items-center justify-center gap-1 transition-all active:scale-95 ${
                     isUnlocked
                       ? `bg-gradient-to-br ${sticker.gradient} border-white border-b-[7px] ${sticker.borderColor} shadow-lg hover:scale-[1.03]`
                       : "bg-slate-100/90 border-dashed border-slate-300 text-slate-400"
