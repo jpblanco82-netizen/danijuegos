@@ -21,6 +21,7 @@ import {
   STICKERS,
 } from "@/lib/stickers";
 import {
+  playGentleTryAgain,
   playSparkle,
   playTap,
   speak,
@@ -481,6 +482,8 @@ export default function HomePage() {
   const [stars, setStars] = useState(0);
   const [seenStickerIds, setSeenStickerIds] = useState<string[]>([]);
   const [hiddenGames, setHiddenGames] = useState<GameId[]>([]);
+  const [lockedGames, setLockedGames] = useState<GameId[]>([]);
+  const [wigglingLockedId, setWigglingLockedId] = useState<GameId | null>(null);
   const [completedLevels, setCompletedLevels] = useState<CompletedLevelsMap>({
     memory: [],
     burbujas: [],
@@ -511,12 +514,14 @@ export default function HomePage() {
     setSeenStickerIds(initial.seenStickerIds);
     setCompletedLevels(initial.completedLevels);
     setHiddenGames(initial.hiddenGames);
+    setLockedGames(initial.lockedGames);
     return subscribeProgress((progress) => {
       setMutedState(progress.muted);
       setStars(progress.stars);
       setSeenStickerIds(progress.seenStickerIds);
       setCompletedLevels(progress.completedLevels);
       setHiddenGames(progress.hiddenGames);
+      setLockedGames(progress.lockedGames);
     });
   }, []);
 
@@ -641,6 +646,48 @@ export default function HomePage() {
         {GAMES.filter((g) => !hiddenGames.includes(g.id)).map((game) => {
           const doneCount = completedLevels[game.id]?.length ?? 0;
           const totalForGame = getTotalLevelsForGame(game.id);
+          const isLocked = lockedGames.includes(game.id);
+          const isWiggling = wigglingLockedId === game.id;
+
+          if (isLocked) {
+            return (
+              <button
+                key={game.href}
+                type="button"
+                onClick={() => {
+                  playGentleTryAgain();
+                  setWigglingLockedId(game.id);
+                  window.setTimeout(() => {
+                    setWigglingLockedId((cur) => (cur === game.id ? null : cur));
+                  }, 480);
+                  speak("Este juego tiene candado. ¡Elige otro juego!");
+                }}
+                aria-label={`${game.title} bloqueado con candado`}
+                className={`group relative min-h-[168px] sm:min-h-[192px] rounded-[2rem] sm:rounded-[2.25rem] bg-gradient-to-b ${game.gradient} border-[5px] border-white border-b-[10px] ${game.borderBottom} shadow-xl flex flex-col items-center justify-center gap-2 sm:gap-3 p-3 sm:p-4 overflow-hidden opacity-70 saturate-50 ${
+                  isWiggling ? "animate-gentle-wiggle" : ""
+                }`}
+              >
+                <div className="pointer-events-none absolute inset-0 bg-slate-900/25 z-20 flex items-center justify-center">
+                  <div className="w-18 h-18 sm:w-20 sm:h-20 rounded-full bg-white/95 border-4 border-amber-300 shadow-2xl flex items-center justify-center text-rose-500">
+                    <Lock className="w-10 h-10 sm:w-11 sm:h-11" strokeWidth={2.8} />
+                  </div>
+                </div>
+
+                <div className="relative z-10 shrink-0 opacity-60">
+                  {game.renderArt()}
+                </div>
+
+                <div
+                  className={`relative z-30 px-5 py-1.5 rounded-full ${game.badgeBg} border-2 border-white/40`}
+                >
+                  <span className="text-xl sm:text-3xl font-black text-white drop-shadow-sm tracking-wide">
+                    {game.title}
+                  </span>
+                </div>
+              </button>
+            );
+          }
+
           return (
             <Link
               key={game.href}

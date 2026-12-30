@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, Grid2x2, Lock, Star, X } from "lucide-react";
+import Link from "next/link";
+import { ChevronLeft, ChevronRight, Grid2x2, Home, Lock, Star, X } from "lucide-react";
 import {
   getProgress,
   isLevelUnlocked,
   subscribeProgress,
   type GameId,
 } from "@/lib/storage";
-import { playTap } from "@/lib/sound";
+import { playTap, stopSpeaking } from "@/lib/sound";
 
 export interface LevelMeta {
   level: number;
@@ -39,12 +40,16 @@ export function LevelBar({
 }: LevelBarProps) {
   const [open, setOpen] = useState(false);
   const [completed, setCompleted] = useState<number[]>([]);
+  const [isGameLocked, setIsGameLocked] = useState(false);
   const [worldIndex, setWorldIndex] = useState(0);
 
   useEffect(() => {
-    setCompleted(getProgress().completedLevels[gameId] ?? []);
+    const initial = getProgress();
+    setCompleted(initial.completedLevels[gameId] ?? []);
+    setIsGameLocked(initial.lockedGames.includes(gameId));
     return subscribeProgress((progress) => {
       setCompleted(progress.completedLevels[gameId] ?? []);
+      setIsGameLocked(progress.lockedGames.includes(gameId));
     });
   }, [gameId]);
 
@@ -326,6 +331,33 @@ export function LevelBar({
                 );
               })}
             </div>
+          </div>
+        </div>
+      )}
+      {/* Pantalla protectora si este juego está bloqueado con candado en Modo Adulto */}
+      {isGameLocked && (
+        <div className="fixed inset-0 z-[60] bg-sky-950/75 backdrop-blur-md flex items-center justify-center p-5">
+          <div className="w-full max-w-md rounded-[2.5rem] bg-white border-[6px] border-amber-300 shadow-2xl p-7 flex flex-col items-center gap-4 text-center animate-star-pop">
+            <div className="w-24 h-24 rounded-full bg-rose-100 border-4 border-rose-200 flex items-center justify-center text-rose-500 shadow-inner">
+              <Lock className="w-12 h-12" strokeWidth={2.7} />
+            </div>
+            <h2 className="text-3xl font-black text-slate-800">
+              Juego con candado
+            </h2>
+            <p className="text-base font-bold text-slate-500">
+              Este juego está bloqueado desde el Modo Adulto. ¡Elige otro juego en el menú!
+            </p>
+            <Link
+              href="/"
+              onClick={() => {
+                stopSpeaking();
+                playTap();
+              }}
+              className="mt-1 px-7 py-4 rounded-[1.75rem] bg-gradient-to-b from-sky-400 to-blue-500 border-4 border-white border-b-[8px] border-b-blue-700 shadow-xl text-white text-2xl font-black flex items-center gap-3 active:translate-y-1 transition-transform"
+            >
+              <Home className="w-8 h-8" strokeWidth={2.8} />
+              <span>Ir a los juegos</span>
+            </Link>
           </div>
         </div>
       )}

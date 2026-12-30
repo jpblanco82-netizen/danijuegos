@@ -124,6 +124,7 @@ export interface GameProgress {
   voiceEnabled: boolean;
   sfxEnabled: boolean;
   hiddenGames: GameId[];
+  lockedGames: GameId[];
 }
 
 const STORAGE_KEY = "dani_juegos_progress_v1";
@@ -182,6 +183,7 @@ const DEFAULT_PROGRESS: GameProgress = {
   voiceEnabled: true,
   sfxEnabled: true,
   hiddenGames: [],
+  lockedGames: [],
 };
 
 function sanitizeLevels(input: unknown): CompletedLevelsMap {
@@ -223,6 +225,15 @@ function sanitizeHiddenGames(input: unknown): GameId[] {
     return unique.slice(0, ALL_GAME_IDS.length - 1);
   }
   return unique;
+}
+
+function sanitizeLockedGames(input: unknown): GameId[] {
+  if (!Array.isArray(input)) return [];
+  const valid = input.filter(
+    (item): item is GameId =>
+      typeof item === "string" && (ALL_GAME_IDS as string[]).includes(item)
+  );
+  return Array.from(new Set(valid));
 }
 
 export function getProgress(): GameProgress {
@@ -273,6 +284,7 @@ export function getProgress(): GameProgress {
       voiceEnabled: typeof parsed.voiceEnabled === "boolean" ? parsed.voiceEnabled : true,
       sfxEnabled: typeof parsed.sfxEnabled === "boolean" ? parsed.sfxEnabled : true,
       hiddenGames: sanitizeHiddenGames(parsed.hiddenGames),
+      lockedGames: sanitizeLockedGames(parsed.lockedGames),
     };
   } catch {
     return DEFAULT_PROGRESS;
@@ -383,6 +395,25 @@ export function toggleGameVisibility(gameId: GameId): GameProgress {
   });
 }
 
+export function toggleGameLock(gameId: GameId): GameProgress {
+  const current = getProgress();
+  const isLocked = current.lockedGames.includes(gameId);
+  return saveProgress({
+    ...current,
+    lockedGames: isLocked
+      ? current.lockedGames.filter((id) => id !== gameId)
+      : [...current.lockedGames, gameId],
+  });
+}
+
+export function setAllGamesLocked(locked: boolean): GameProgress {
+  const current = getProgress();
+  return saveProgress({
+    ...current,
+    lockedGames: locked ? [...ALL_GAME_IDS] : [],
+  });
+}
+
 export function resetGameProgress(gameId: GameId): GameProgress {
   const current = getProgress();
   return saveProgress({
@@ -423,6 +454,7 @@ export function resetAllProgress(): GameProgress {
     voiceEnabled: current.voiceEnabled,
     sfxEnabled: current.sfxEnabled,
     hiddenGames: current.hiddenGames,
+    lockedGames: current.lockedGames,
   });
 }
 

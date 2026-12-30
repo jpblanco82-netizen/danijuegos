@@ -7,6 +7,7 @@ import {
   Eye,
   EyeOff,
   Lock,
+  LockOpen,
   Music,
   RotateCcw,
   ShieldCheck,
@@ -21,8 +22,10 @@ import {
   resetAllProgress,
   resetGameProgress,
   resetStarsOnly,
+  setAllGamesLocked,
   setAudioSettings,
   subscribeProgress,
+  toggleGameLock,
   toggleGameVisibility,
   type GameId,
   type GameProgress,
@@ -376,31 +379,67 @@ export function AdultModeModal({ open, onClose }: AdultModeModalProps) {
               </div>
             </section>
 
-            {/* Progreso y visibilidad por juego */}
+            {/* Progreso, candado y visibilidad por juego */}
             <section className="flex flex-col gap-2.5">
-              <h3 className="text-sm font-black uppercase tracking-wider text-slate-500">
-                Juegos (progreso y visibilidad)
-              </h3>
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <h3 className="text-sm font-black uppercase tracking-wider text-slate-500">
+                  Juegos (candado, visibilidad y progreso)
+                </h3>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playTap();
+                      setAllGamesLocked(true);
+                      showNotice("Todos los juegos bloqueados con candado");
+                    }}
+                    className="px-2.5 py-1 rounded-xl bg-rose-100 hover:bg-rose-200 border border-rose-200 text-rose-700 text-xs font-black flex items-center gap-1 active:scale-95 transition-transform"
+                  >
+                    <Lock className="w-3.5 h-3.5" />
+                    <span>Bloquear todos</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playTap();
+                      setAllGamesLocked(false);
+                      showNotice("Todos los juegos desbloqueados");
+                    }}
+                    className="px-2.5 py-1 rounded-xl bg-emerald-100 hover:bg-emerald-200 border border-emerald-200 text-emerald-700 text-xs font-black flex items-center gap-1 active:scale-95 transition-transform"
+                  >
+                    <LockOpen className="w-3.5 h-3.5" />
+                    <span>Abrir todos</span>
+                  </button>
+                </div>
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {GAME_LIST.map((game) => {
                   const done = progress.completedLevels[game.id]?.length ?? 0;
                   const hidden = progress.hiddenGames.includes(game.id);
+                  const locked = progress.lockedGames.includes(game.id);
                   const cannotHide = !hidden && visibleCount <= 1;
 
                   return (
                     <div
                       key={game.id}
                       className={`p-3 rounded-2xl border-2 flex items-center justify-between gap-2 ${
-                        hidden
-                          ? "bg-slate-100 border-slate-200 opacity-75"
-                          : "bg-slate-50 border-slate-200"
+                        locked
+                          ? "bg-rose-50/80 border-rose-200"
+                          : hidden
+                            ? "bg-slate-100 border-slate-200 opacity-75"
+                            : "bg-slate-50 border-slate-200"
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <span className="text-3xl leading-none">{game.emoji}</span>
                         <div className="min-w-0">
-                          <div className="font-black text-slate-800 truncate">
-                            {game.name}
+                          <div className="font-black text-slate-800 truncate flex items-center gap-1.5">
+                            <span className="truncate">{game.name}</span>
+                            {locked && (
+                              <span className="px-1.5 py-0.5 rounded-md bg-rose-500 text-white text-[10px] font-black shrink-0">
+                                🔒
+                              </span>
+                            )}
                           </div>
                           <div className="text-xs font-bold text-slate-500">
                             ⭐ {done}/{getTotalLevelsForGame(game.id)} niveles
@@ -409,6 +448,28 @@ export function AdultModeModal({ open, onClose }: AdultModeModalProps) {
                       </div>
 
                       <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            playTap();
+                            toggleGameLock(game.id);
+                            showNotice(
+                              locked
+                                ? `${game.name} desbloqueado para Dani`
+                                : `${game.name} bloqueado con candado`
+                            );
+                          }}
+                          title={locked ? "Quitar candado" : "Bloquear juego con candado"}
+                          aria-label={locked ? `Desbloquear ${game.name}` : `Bloquear ${game.name}`}
+                          className={`w-10 h-10 rounded-xl border flex items-center justify-center transition-colors active:scale-95 ${
+                            locked
+                              ? "bg-rose-500 border-rose-600 text-white shadow-xs"
+                              : "bg-emerald-100 border-emerald-200 text-emerald-700"
+                          }`}
+                        >
+                          {locked ? <Lock className="w-5 h-5" /> : <LockOpen className="w-5 h-5" />}
+                        </button>
+
                         <button
                           type="button"
                           disabled={cannotHide}
