@@ -227,7 +227,7 @@ function memoryGridForPairs(pairs: number): string {
   return "grid-cols-4 sm:grid-cols-5 grid-rows-5 sm:grid-rows-4 max-w-5xl";
 }
 
-export const MEMORY_LEVELS: MemoryLevelConfig[] = Array.from({ length: 150 }, (_, idx) => {
+export const MEMORY_LEVELS: MemoryLevelConfig[] = Array.from({ length: 1000 }, (_, idx) => {
   const level = idx + 1;
   const tier = level <= 50 ? 1 : level <= 100 ? 2 : 3;
   const pairs =
@@ -314,7 +314,7 @@ export interface BubbleLevelConfig extends LevelMeta {
 
 const BUBBLE_MODE_CYCLE: BubbleMode[] = ["colors", "numbers", "mixed"];
 
-export const BUBBLE_LEVELS: BubbleLevelConfig[] = Array.from({ length: 150 }, (_, idx) => {
+export const BUBBLE_LEVELS: BubbleLevelConfig[] = Array.from({ length: 1000 }, (_, idx) => {
   const level = idx + 1;
   const tier = level <= 50 ? 1 : level <= 100 ? 2 : 3;
   const mode: BubbleMode =
@@ -452,7 +452,7 @@ const PIZARRA_TEMPLATES: Array<{
   { guide: "arcoiris", emoji: "🌈", title: "Arcoíris", favColor: "rojo", favColorName: "rojo" },
 ];
 
-export const PIZARRA_LEVELS: PizarraLevelConfig[] = Array.from({ length: 150 }, (_, idx) => {
+export const PIZARRA_LEVELS: PizarraLevelConfig[] = Array.from({ length: 1000 }, (_, idx) => {
   const level = idx + 1;
   const tpl = PIZARRA_TEMPLATES[idx % PIZARRA_TEMPLATES.length];
   const world = Math.floor(idx / 10) + 1;
@@ -585,9 +585,10 @@ const BASE_SONGS: Array<{ emoji: string; title: string; notes: number[] }> = [
   { emoji: "👑", title: "Gran Final", notes: [0, 1, 2, 3, 4, 5, 6, 7, 7, 5, 4, 2, 0, 2, 4, 5, 7, 6, 5, 4, 3, 2, 1, 0] },
 ];
 
-export const SONG_LEVELS: SongLevelConfig[] = Array.from({ length: 150 }, (_, idx) => {
+export const SONG_LEVELS: SongLevelConfig[] = Array.from({ length: 1000 }, (_, idx) => {
   const level = idx + 1;
   const tier = level <= 50 ? 1 : level <= 100 ? 2 : 3;
+  const chapter = Math.floor(idx / 100);
   const baseIdx = idx % BASE_SONGS.length;
   const base = BASE_SONGS[baseIdx];
 
@@ -600,11 +601,17 @@ export const SONG_LEVELS: SongLevelConfig[] = Array.from({ length: 150 }, (_, id
     const targetLen = 16 + Math.floor(((level - 51) / 50) * 9);
     notes = [...base.notes, ...partner.notes.map((n) => (n + 1) % 8)].slice(0, targetLen);
   } else {
-    // Etapa 3 (101–150): grandes conciertos con frases completas (22–30 notas)
-    const partner = BASE_SONGS[(baseIdx + 29) % BASE_SONGS.length];
-    const targetLen = 22 + Math.floor(((level - 101) / 50) * 9);
-    const reversed = [...base.notes].reverse();
-    notes = [...base.notes, ...partner.notes, ...reversed].slice(0, targetLen);
+    // Etapa 3+ (101–1000): grandes conciertos con frases completas (22–30 notas) y variaciones por capítulo
+    const partner = BASE_SONGS[(baseIdx + 29 + chapter * 7) % BASE_SONGS.length];
+    const posInCycle = (level - 101) % 50;
+    const targetLen = 22 + Math.floor((posInCycle / 50) * 9);
+    const shift = chapter % 4;
+    const reversed = [...base.notes].reverse().map((n) => (n + shift) % 8);
+    notes = [
+      ...base.notes.map((n) => (n + shift) % 8),
+      ...partner.notes.map((n) => (n + shift) % 8),
+      ...reversed,
+    ].slice(0, targetLen);
   }
 
   const isMilestone = level % 10 === 0;
@@ -729,7 +736,7 @@ const INTRUSO_TITLES = [
   "Dinos", "Parque", "Colores", "Caritas", "Detective",
 ];
 
-export const INTRUSO_LEVELS: IntrusoLevelConfig[] = Array.from({ length: 150 }, (_, idx) => {
+export const INTRUSO_LEVELS: IntrusoLevelConfig[] = Array.from({ length: 1000 }, (_, idx) => {
   const level = idx + 1;
   const stage = level <= 50 ? 1 : level <= 100 ? 2 : 3;
   const tier = (
@@ -799,7 +806,7 @@ export interface CountingLevelConfig extends LevelMeta {
 
 const COUNTING_EMOJIS = ["🐥", "🦋", "🍓", "🐢", "🐠", "🚗", "🦕", "🐶", "🍎", "🚀"];
 
-export const COUNTING_LEVELS: CountingLevelConfig[] = Array.from({ length: 150 }, (_, idx) => {
+export const COUNTING_LEVELS: CountingLevelConfig[] = Array.from({ length: 1000 }, (_, idx) => {
   const level = idx + 1;
   const tier = level <= 50 ? 1 : level <= 100 ? 2 : 3;
   const isMilestone = level % 10 === 0;
@@ -1013,14 +1020,25 @@ const NIEVE_EMOJIS_EASY = ["🌉", "🛷", "❄️", "🧺", "⚖️", "🦘", "
 const NIEVE_EMOJIS_MEDIUM = ["🧊", "🧱", "⚖️", "🦘", "🏔️", "🌲", "🛷", "🎪", "🏝️", "🏆"];
 const NIEVE_EMOJIS_EXPERT = ["⚡", "🌌", "⚖️", "🌀", "🏝️", "🚀", "🪜", "🏔️", "🎯", "👑"];
 
-export const NIEVE_LEVELS: NieveLevelConfig[] = Array.from({ length: 150 }, (_, idx) => {
+export const NIEVE_LEVELS: NieveLevelConfig[] = Array.from({ length: 1000 }, (_, idx) => {
   const level = idx + 1;
-  const world = Math.floor(idx / 10) + 1; // 1..15
-  const tier = level <= 50 ? 1 : level <= 100 ? 2 : 3; // 1: Fácil, 2: Medio (51-100), 3: Experto (101-150)
-  const tierWorld = Math.floor(((level - 1) % 50) / 10) + 1; // 1..5 dentro de cada etapa
-  const archetype = idx % 10;
+  const world = Math.floor(idx / 10) + 1; // 1..100
+  const chapter = Math.floor(idx / 100) + 1; // 1..10
+  // 1–50 Fácil, 51–100 Medio, 101–150 Experto, y 151–1000 alterna bloques de 50 entre Medio y Experto
+  const tier =
+    level <= 50
+      ? 1
+      : level <= 100
+        ? 2
+        : level <= 150
+          ? 3
+          : Math.floor((level - 1) / 50) % 2 === 0
+            ? 3
+            : 2;
+  const tierWorld = Math.floor(((level - 1) % 50) / 10) + 1; // 1..5 dentro de cada bloque de 50
+  const archetype = (idx + (level > 150 ? chapter - 1 : 0)) % 10;
   const isMilestone = level % 10 === 0;
-  const shouldMirror = world % 2 === 0 && archetype !== 3 && archetype !== 8;
+  const shouldMirror = (world + (level > 150 ? chapter : 0)) % 2 === 0 && archetype !== 3 && archetype !== 8;
 
   // Bolas grandes y amigables en Etapa 1; ligeramente más ágiles en Etapas 2 y 3
   const headR = tier === 1 ? 30 : tier === 2 ? 27 : 25;
@@ -1792,22 +1810,26 @@ export const NIEVE_LEVELS: NieveLevelConfig[] = Array.from({ length: 150 }, (_, 
         : NIEVE_EMOJIS_EXPERT;
 
   const milestonePrefix =
-    level === 150
-      ? "Gran Final 150"
-      : tier === 1
-        ? `Gran Muñeco ${world}`
-        : tier === 2
-          ? `Súper Reto ${world}`
-          : `Reino Hielo ${world}`;
+    level === 1000
+      ? "Gran Final 1000"
+      : level % 100 === 0
+        ? `Capítulo ${chapter} Final`
+        : tier === 1
+          ? `Gran Muñeco ${world}`
+          : tier === 2
+            ? `Súper Reto ${world}`
+            : `Reino Hielo ${world}`;
 
   return {
     level,
     emoji: isMilestone ? "👑" : emojiList[archetype],
     title: isMilestone
       ? milestonePrefix
-      : tierWorld > 1
-        ? `${titleList[archetype]} ${tierWorld}`
-        : titleList[archetype],
+      : level > 150
+        ? `${titleList[archetype]} · C${chapter}`
+        : tierWorld > 1
+          ? `${titleList[archetype]} ${tierWorld}`
+          : titleList[archetype],
     objective: `Une las ${ballCount} bolas de nieve`,
     starsReward,
     hintText,
@@ -1829,7 +1851,7 @@ export interface ColorearLevelConfig extends LevelMeta {
   starsReward: number;
 }
 
-export const COLOREAR_LEVELS: ColorearLevelConfig[] = Array.from({ length: 150 }, (_, idx) => {
+export const COLOREAR_LEVELS: ColorearLevelConfig[] = Array.from({ length: 1000 }, (_, idx) => {
   const level = idx + 1;
   const world = Math.floor(idx / 10) + 1;
   const tier = level <= 50 ? 1 : level <= 100 ? 2 : 3;

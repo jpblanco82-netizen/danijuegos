@@ -20,29 +20,29 @@ export type GameId =
   | "formas"
   | "buscar";
 
-export const TOTAL_LEVELS_PER_GAME = 150;
+export const TOTAL_LEVELS_PER_GAME = 1000;
 
 export const GAME_TOTAL_LEVELS: Record<GameId, number> = {
-  memory: 150,
-  burbujas: 150,
-  pizarra: 150,
-  xilofono: 150,
-  intruso: 150,
-  contar: 150,
-  nieve: 150,
-  colorear: 150,
-  sombras: 150,
-  series: 150,
-  puzzle: 150,
-  letras: 150,
-  laberinto: 150,
-  ordenar: 150,
-  sumas: 150,
-  clasificar: 150,
-  topos: 150,
-  eco: 150,
-  formas: 150,
-  buscar: 150,
+  memory: 1000,
+  burbujas: 1000,
+  pizarra: 1000,
+  xilofono: 1000,
+  intruso: 1000,
+  contar: 1000,
+  nieve: 1000,
+  colorear: 1000,
+  sombras: 1000,
+  series: 1000,
+  puzzle: 1000,
+  letras: 1000,
+  laberinto: 1000,
+  ordenar: 1000,
+  sumas: 1000,
+  clasificar: 1000,
+  topos: 1000,
+  eco: 1000,
+  formas: 1000,
+  buscar: 1000,
 };
 
 export function getTotalLevelsForGame(gameId: GameId): number {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Grid2x2, Home, Lock, Star, X } from "lucide-react";
 import {
@@ -25,11 +25,18 @@ interface LevelBarProps {
   onSelectLevel: (level: number) => void;
 }
 
-const WORLD_EMOJIS = ["🌱", "⭐", "🚀", "🏆", "👑"];
-const TIER_META = [
-  { label: "1–50 Fácil", emoji: "🌱", color: "from-emerald-400 to-green-500 border-b-green-700" },
-  { label: "51–100 Medio", emoji: "🚀", color: "from-amber-400 to-orange-500 border-b-orange-700" },
-  { label: "101–150 Experto", emoji: "👑", color: "from-fuchsia-500 to-purple-600 border-b-purple-800" },
+const WORLD_EMOJIS = ["🌱", "⭐", "🚀", "🌈", "🏆", "🦕", "🌊", "🏰", "🪐", "👑"];
+const CHAPTER_META = [
+  { emoji: "🌱", color: "from-emerald-400 to-green-500 border-b-green-700" },
+  { emoji: "⭐", color: "from-amber-400 to-orange-500 border-b-orange-700" },
+  { emoji: "🚀", color: "from-sky-400 to-blue-500 border-b-blue-700" },
+  { emoji: "🌈", color: "from-pink-400 to-rose-500 border-b-rose-700" },
+  { emoji: "🦕", color: "from-lime-400 to-emerald-600 border-b-emerald-800" },
+  { emoji: "🌊", color: "from-cyan-400 to-teal-500 border-b-teal-700" },
+  { emoji: "🏰", color: "from-violet-400 to-purple-600 border-b-purple-800" },
+  { emoji: "🪐", color: "from-indigo-400 to-blue-600 border-b-indigo-800" },
+  { emoji: "🔥", color: "from-orange-400 to-red-500 border-b-red-700" },
+  { emoji: "👑", color: "from-fuchsia-500 to-purple-600 border-b-purple-800" },
 ];
 
 export function LevelBar({
@@ -53,19 +60,42 @@ export function LevelBar({
     });
   }, [gameId]);
 
+  const completedSet = useMemo(() => new Set(completed), [completed]);
+
   const currentMeta =
     levels.find((l) => l.level === currentLevel) ?? levels[0];
-  const isCompleted = completed.includes(currentLevel);
+  const isCompleted = completedSet.has(currentLevel);
   const canGoNext =
     currentLevel < levels.length &&
     isLevelUnlocked(currentLevel + 1, completed);
 
   const worldCount = Math.ceil(levels.length / 10);
-  const tierCount = Math.ceil(worldCount / 5);
-  const activeTier = Math.floor(worldIndex / 5);
-  const tierStartWorld = activeTier * 5;
-  const tierEndWorld = Math.min(worldCount, tierStartWorld + 5);
+  const worldsPerChapter = levels.length > 200 ? 10 : 5;
+  const chapterCount = Math.ceil(worldCount / worldsPerChapter);
+  const activeChapter = Math.floor(worldIndex / worldsPerChapter);
+  const chapterStartWorld = activeChapter * worldsPerChapter;
+  const chapterEndWorld = Math.min(worldCount, chapterStartWorld + worldsPerChapter);
   const visibleLevels = levels.slice(worldIndex * 10, worldIndex * 10 + 10);
+  const currentLevelWorld = Math.floor((currentLevel - 1) / 10);
+
+  const chapterDoneCounts = useMemo(() => {
+    const counts = new Array<number>(chapterCount).fill(0);
+    const levelsPerChapter = worldsPerChapter * 10;
+    for (const lvl of completed) {
+      const idx = Math.floor((lvl - 1) / levelsPerChapter);
+      if (idx >= 0 && idx < counts.length) counts[idx]++;
+    }
+    return counts;
+  }, [completed, chapterCount, worldsPerChapter]);
+
+  const worldDoneCounts = useMemo(() => {
+    const counts = new Array<number>(worldCount).fill(0);
+    for (const lvl of completed) {
+      const idx = Math.floor((lvl - 1) / 10);
+      if (idx >= 0 && idx < counts.length) counts[idx]++;
+    }
+    return counts;
+  }, [completed, worldCount]);
 
   const handleOpenMap = () => {
     playTap();
@@ -144,74 +174,88 @@ export function LevelBar({
         </button>
       </div>
 
-      {/* Mapa visual por mundos (5 mundos x 10 niveles = 50 niveles) */}
+      {/* Mapa visual por capítulos (100 niveles) y mundos (10 niveles) */}
       {open && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4"
           onClick={() => setOpen(false)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-2xl rounded-[2.5rem] bg-gradient-to-b from-white to-sky-50 border-[6px] border-white shadow-2xl p-4 sm:p-6 flex flex-col gap-3.5"
+            className="w-full max-w-3xl max-h-[92dvh] rounded-[2.5rem] bg-gradient-to-b from-white to-sky-50 border-[6px] border-white shadow-2xl flex flex-col overflow-hidden"
           >
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <span className="text-3xl sm:text-4xl">🗺️</span>
-                <span className="text-xl sm:text-3xl font-black text-slate-800">
-                  {levels.length} Niveles ({completed.length}/{levels.length} ⭐)
+            <div className="shrink-0 px-4 sm:px-6 pt-4 sm:pt-5 pb-3 flex items-center justify-between gap-2 border-b-2 border-sky-100/80">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="text-3xl sm:text-4xl shrink-0">🗺️</span>
+                <span className="text-lg sm:text-2xl font-black text-slate-800 truncate">
+                  {levels.length.toLocaleString("es-ES")} Niveles ({completed.length}/{levels.length} ⭐)
                 </span>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  playTap();
-                  setOpen(false);
-                }}
-                aria-label="Cerrar selector de niveles"
-                className="w-[56px] h-[56px] rounded-2xl bg-rose-100 text-rose-600 border-2 border-rose-200 flex items-center justify-center active:scale-90 shrink-0"
-              >
-                <X className="w-8 h-8" strokeWidth={3} />
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                {worldIndex !== currentLevelWorld && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playTap();
+                      setWorldIndex(currentLevelWorld);
+                    }}
+                    className="h-[48px] px-3.5 rounded-2xl bg-indigo-100 hover:bg-indigo-200 border-2 border-indigo-200 text-indigo-700 text-xs sm:text-sm font-black active:scale-95 transition-transform"
+                  >
+                    Ir al {currentLevel}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    playTap();
+                    setOpen(false);
+                  }}
+                  aria-label="Cerrar selector de niveles"
+                  className="w-[52px] h-[52px] rounded-2xl bg-rose-100 text-rose-600 border-2 border-rose-200 flex items-center justify-center active:scale-90 shrink-0"
+                >
+                  <X className="w-7 h-7" strokeWidth={3} />
+                </button>
+              </div>
             </div>
 
-            {/* Pestañas de Etapa (solo si hay más de 50 niveles, p.ej. 150 = 3 etapas de 50) */}
-            {tierCount > 1 && (
-              <div className="grid grid-cols-3 gap-2">
-                {Array.from({ length: tierCount }).map((_, tIdx) => {
-                  const tStart = tIdx * 50 + 1;
-                  const tEnd = Math.min(levels.length, (tIdx + 1) * 50);
-                  const tierDone = completed.filter(
-                    (lvl) => lvl >= tStart && lvl <= tEnd
-                  ).length;
-                  const isActiveTier = activeTier === tIdx;
-                  const meta = TIER_META[tIdx % TIER_META.length];
+            <div className="touch-scroll-y flex-1 min-h-0 p-4 sm:p-5 flex flex-col gap-3">
+            {/* Pestañas de Capítulos (10 capítulos de 100 niveles para 1.000 niveles) */}
+            {chapterCount > 1 && (
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 sm:gap-2">
+                {Array.from({ length: chapterCount }).map((_, cIdx) => {
+                  const levelsPerChapter = worldsPerChapter * 10;
+                  const cStart = cIdx * levelsPerChapter + 1;
+                  const cEnd = Math.min(levels.length, (cIdx + 1) * levelsPerChapter);
+                  const chapterDone = chapterDoneCounts[cIdx] ?? 0;
+                  const isActiveChapter = activeChapter === cIdx;
+                  const meta = CHAPTER_META[cIdx % CHAPTER_META.length];
                   return (
                     <button
-                      key={tIdx}
+                      key={cIdx}
                       type="button"
                       onClick={() => {
                         playTap();
-                        setWorldIndex(tIdx * 5);
+                        setWorldIndex(cIdx * worldsPerChapter);
                       }}
-                      className={`py-2 px-2 rounded-2xl border-3 border-b-4 flex items-center justify-center gap-1.5 transition-all active:scale-95 ${
-                        isActiveTier
+                      className={`py-1.5 px-2 rounded-2xl border-2 border-b-4 flex items-center justify-center gap-1.5 transition-all active:scale-95 ${
+                        isActiveChapter
                           ? `bg-gradient-to-b ${meta.color} border-white text-white shadow-md scale-[1.02]`
                           : "bg-white border-sky-100 border-b-slate-200 text-slate-600"
                       }`}
                     >
-                      <span className="text-lg sm:text-xl leading-none">
+                      <span className="text-base sm:text-lg leading-none">
                         {meta.emoji}
                       </span>
                       <div className="flex flex-col items-start leading-tight">
-                        <span className="text-xs sm:text-sm font-black">
-                          {meta.label}
+                        <span className="text-[11px] sm:text-xs font-black tabular-nums">
+                          {cStart}–{cEnd}
                         </span>
                         <span
-                          className={`text-[11px] font-bold ${
-                            isActiveTier ? "text-yellow-100" : "text-amber-600"
+                          className={`text-[10px] font-bold tabular-nums ${
+                            isActiveChapter ? "text-yellow-100" : "text-amber-600"
                           }`}
                         >
-                          ⭐ {tierDone}/{tEnd - tStart + 1}
+                          ⭐ {chapterDone}/{cEnd - cStart + 1}
                         </span>
                       </div>
                     </button>
@@ -220,17 +264,15 @@ export function LevelBar({
               </div>
             )}
 
-            {/* Pestañas de los 5 Mundos de la etapa activa */}
+            {/* Pestañas de los Mundos (10 niveles cada uno) del capítulo activo */}
             {worldCount > 1 && (
-              <div className="grid grid-cols-5 gap-2">
-                {Array.from({ length: tierEndWorld - tierStartWorld }).map(
+              <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
+                {Array.from({ length: chapterEndWorld - chapterStartWorld }).map(
                   (_, offset) => {
-                    const idx = tierStartWorld + offset;
+                    const idx = chapterStartWorld + offset;
                     const start = idx * 10 + 1;
                     const end = Math.min(levels.length, (idx + 1) * 10);
-                    const worldDone = completed.filter(
-                      (lvl) => lvl >= start && lvl <= end
-                    ).length;
+                    const worldDone = worldDoneCounts[idx] ?? 0;
                     const active = worldIndex === idx;
                     return (
                       <button
@@ -240,20 +282,20 @@ export function LevelBar({
                           playTap();
                           setWorldIndex(idx);
                         }}
-                        className={`py-2 px-1 rounded-2xl border-3 border-b-4 flex flex-col items-center justify-center gap-0.5 transition-all active:scale-95 ${
+                        className={`py-1.5 px-1 rounded-2xl border-2 border-b-4 flex flex-col items-center justify-center gap-0.5 transition-all active:scale-95 ${
                           active
-                            ? "bg-gradient-to-b from-sky-400 to-blue-500 border-white border-b-blue-700 text-white shadow-md scale-105"
+                            ? "bg-gradient-to-b from-sky-400 to-blue-500 border-white border-b-blue-700 text-white shadow-md scale-[1.03]"
                             : "bg-white border-sky-100 border-b-slate-200 text-slate-600"
                         }`}
                       >
-                        <span className="text-xl sm:text-2xl leading-none">
+                        <span className="text-base sm:text-lg leading-none">
                           {WORLD_EMOJIS[offset % WORLD_EMOJIS.length]}
                         </span>
-                        <span className="text-xs sm:text-sm font-black tabular-nums leading-none">
+                        <span className="text-[11px] sm:text-xs font-black tabular-nums leading-none">
                           {start}-{end}
                         </span>
                         <span
-                          className={`text-[11px] font-bold leading-none ${
+                          className={`text-[10px] font-bold leading-none ${
                             active ? "text-yellow-200" : "text-amber-600"
                           }`}
                         >
@@ -269,8 +311,11 @@ export function LevelBar({
             {/* 10 botones gigantes del mundo activo */}
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 sm:gap-3">
               {visibleLevels.map((item) => {
-                const done = completed.includes(item.level);
-                const unlocked = isLevelUnlocked(item.level, completed);
+                const done = completedSet.has(item.level);
+                const unlocked =
+                  item.level <= 1 ||
+                  completedSet.has(item.level - 1) ||
+                  done;
                 const active = item.level === currentLevel;
                 return (
                   <button
@@ -288,7 +333,7 @@ export function LevelBar({
                         ? `Nivel ${item.level}: ${item.title}`
                         : `Nivel ${item.level} bloqueado`
                     }
-                    className={`relative min-h-[96px] sm:min-h-[104px] rounded-3xl border-4 border-b-[7px] p-2 flex flex-col items-center justify-center gap-1 transition-all ${
+                    className={`relative min-h-[92px] sm:min-h-[100px] rounded-3xl border-4 border-b-[7px] p-2 flex flex-col items-center justify-center gap-1 transition-all ${
                       !unlocked
                         ? "bg-slate-100/90 border-slate-200 border-b-slate-300 text-slate-400 cursor-not-allowed opacity-75"
                         : active
@@ -313,7 +358,7 @@ export function LevelBar({
                         strokeWidth={2.6}
                       />
                     )}
-                    <span className="text-xl sm:text-2xl font-black leading-none">
+                    <span className="text-xl sm:text-2xl font-black leading-none tabular-nums">
                       {item.level}
                     </span>
                     <span
@@ -330,6 +375,7 @@ export function LevelBar({
                   </button>
                 );
               })}
+            </div>
             </div>
           </div>
         </div>

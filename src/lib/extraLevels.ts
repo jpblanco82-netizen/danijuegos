@@ -97,7 +97,7 @@ const SHADOW_POOLS: Array<{ emoji: string; title: string; items: ShadowItem[] }>
   },
 ];
 
-export const SOMBRAS_LEVELS: SombrasLevelConfig[] = Array.from({ length: 150 }, (_, idx) => {
+export const SOMBRAS_LEVELS: SombrasLevelConfig[] = Array.from({ length: 1000 }, (_, idx) => {
   const level = idx + 1;
   const tier = level <= 50 ? 1 : level <= 100 ? 2 : 3;
   const isMilestone = level % 10 === 0;
@@ -222,7 +222,7 @@ const TIER1_PATTERNS: SeriesPatternKind[] = ["ABAB", "ABAB", "AABB", "ABAB", "AA
 const TIER2_PATTERNS: SeriesPatternKind[] = ["AAB", "ABC", "AABB", "MIDDLE_AB", "ABC"];
 const TIER3_PATTERNS: SeriesPatternKind[] = ["ABC", "ABAC", "MIDDLE_ABC", "MIDDLE_AB", "ABAC"];
 
-export const SERIES_LEVELS: SeriesLevelConfig[] = Array.from({ length: 150 }, (_, idx) => {
+export const SERIES_LEVELS: SeriesLevelConfig[] = Array.from({ length: 1000 }, (_, idx) => {
   const level = idx + 1;
   const tier = level <= 50 ? 1 : level <= 100 ? 2 : 3;
   const isMilestone = level % 10 === 0;
@@ -295,7 +295,7 @@ const PUZZLE_SCENES: Array<{ id: PuzzleSceneId; emoji: string; title: string }> 
   { id: "arcoiris", emoji: "🌈", title: "Pradera Mágica" },
 ];
 
-export const PUZZLE_LEVELS: PuzzleLevelConfig[] = Array.from({ length: 150 }, (_, idx) => {
+export const PUZZLE_LEVELS: PuzzleLevelConfig[] = Array.from({ length: 1000 }, (_, idx) => {
   const level = idx + 1;
   const tier = level <= 50 ? 1 : level <= 100 ? 2 : 3;
   const isMilestone = level % 10 === 0;
@@ -412,7 +412,7 @@ const SPELL_WORDS: LetterWordItem[] = [
   { letter: "D", word: "DINO", emoji: "🦕", bgClass: "bg-emerald-100" },
 ];
 
-export const LETRAS_LEVELS: LetrasLevelConfig[] = Array.from({ length: 150 }, (_, idx) => {
+export const LETRAS_LEVELS: LetrasLevelConfig[] = Array.from({ length: 1000 }, (_, idx) => {
   const level = idx + 1;
   const tier = level <= 50 ? 1 : level <= 100 ? 2 : 3;
   const isMilestone = level % 10 === 0;
@@ -505,7 +505,7 @@ const MAZE_THEMES: MazeTheme[] = [
   { heroEmoji: "🚗", goalEmoji: "🏠", heroName: "coche", goalName: "su casa", wallClass: "bg-slate-500 border-slate-700", pathClass: "bg-slate-100", bgClass: "from-sky-100 via-slate-100 to-amber-100" },
 ];
 
-export const LABERINTO_LEVELS: LaberintoLevelConfig[] = Array.from({ length: 150 }, (_, idx) => {
+export const LABERINTO_LEVELS: LaberintoLevelConfig[] = Array.from({ length: 1000 }, (_, idx) => {
   const level = idx + 1;
   const tier = level <= 50 ? 1 : level <= 100 ? 2 : 3;
   const isMilestone = level % 10 === 0;
@@ -566,7 +566,7 @@ const ORDER_THEMES: OrderTheme[] = [
   { emoji: "⭐", plural: "estrellas", bgClass: "bg-yellow-100" },
 ];
 
-export const ORDENAR_LEVELS: OrdenarLevelConfig[] = Array.from({ length: 150 }, (_, idx) => {
+export const ORDENAR_LEVELS: OrdenarLevelConfig[] = Array.from({ length: 1000 }, (_, idx) => {
   const level = idx + 1;
   const tier = level <= 50 ? 1 : level <= 100 ? 2 : 3;
   const isMilestone = level % 10 === 0;

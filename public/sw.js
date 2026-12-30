@@ -1,4 +1,4 @@
-const CACHE_NAME = "dani-juegos-v15";
+const CACHE_NAME = "dani-juegos-v16";
 const PRECACHE_URLS = [
   "/manifest.json",
   "/dani-avatar.png",

@@ -29,7 +29,7 @@ export function CelebrationOverlay({
   starsEarned,
   emoji = "🎉",
   level,
-  totalLevels = 150,
+  totalLevels = 1000,
   onPlayAgain,
   onNextLevel,
 }: CelebrationOverlayProps) {
@@ -49,14 +49,18 @@ export function CelebrationOverlay({
   const nextInfo = getNextStickerInfo(totalStars);
 
   const isFinalChampion = level !== undefined && level >= totalLevels;
+  const isChapterMilestone =
+    level !== undefined && level % 100 === 0 && level < totalLevels;
   const isWorldMilestone =
-    level !== undefined && level % 10 === 0 && level < totalLevels;
+    level !== undefined && level % 10 === 0 && !isChapterMilestone && level < totalLevels;
 
   const headline = isFinalChampion
     ? "¡Súper Campeón, Dani!"
-    : isWorldMilestone
-      ? "¡Increíble, Dani!"
-      : "¡Bravo, Dani!";
+    : isChapterMilestone
+      ? "¡Súper Capítulo, Dani!"
+      : isWorldMilestone
+        ? "¡Increíble, Dani!"
+        : "¡Bravo, Dani!";
 
   return (
     <div className="fixed inset-0 z-50 bg-sky-950/50 backdrop-blur-sm flex items-center justify-center p-5">
@@ -65,9 +69,11 @@ export function CelebrationOverlay({
           <div className="px-5 py-1.5 rounded-full bg-indigo-100 text-indigo-700 text-lg sm:text-xl font-black">
             {isFinalChampion
               ? `👑 ¡${totalLevels} / ${totalLevels} COMPLETADO!`
-              : isWorldMilestone
-                ? `🏆 ¡Mundo ${level / 10} completado!`
-                : `⭐ Nivel ${level} superado`}
+              : isChapterMilestone
+                ? `👑 ¡Capítulo ${level / 100} completado!`
+                : isWorldMilestone
+                  ? `🏆 ¡Mundo ${level / 10} completado!`
+                  : `⭐ Nivel ${level} superado`}
           </div>
         )}
 
@@ -84,7 +90,7 @@ export function CelebrationOverlay({
           <DaniAvatar
             size="xl"
             mood="celebrate"
-            showCrown={isFinalChampion || isWorldMilestone}
+            showCrown={isFinalChampion || isChapterMilestone || isWorldMilestone}
             badgeEmoji={isFinalChampion ? "🏆" : emoji}
           />
         </button>

@@ -350,10 +350,14 @@ export function speakDaniGreeting(): void {
 export function speakDaniLevelWin(
   level: number,
   extra?: string,
-  totalLevels = 150
+  totalLevels = 1000
 ): void {
   if (level >= totalLevels) {
-    speak("¡Súper campeón, Dani! ¡Has completado todos los niveles! ¡Bravo!");
+    speak("¡Súper campeón, Dani! ¡Has completado los mil niveles! ¡Bravo!");
+    return;
+  }
+  if (level % 100 === 0) {
+    speak(`¡Súper logro, Dani! ¡Has completado el capítulo ${level / 100}! ¡Eres increíble!`);
     return;
   }
   if (level % 10 === 0) {

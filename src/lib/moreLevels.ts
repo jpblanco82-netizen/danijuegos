@@ -29,7 +29,7 @@ const SUMAS_THEMES = [
   { emoji: "🦋", plural: "mariposas" },
 ];
 
-export const SUMAS_LEVELS: SumasLevelConfig[] = Array.from({ length: 150 }, (_, idx) => {
+export const SUMAS_LEVELS: SumasLevelConfig[] = Array.from({ length: 1000 }, (_, idx) => {
   const level = idx + 1;
   const tier = level <= 50 ? 1 : level <= 100 ? 2 : 3;
   const isMilestone = level % 10 === 0;
@@ -297,7 +297,7 @@ const SORT_PACK_4: SortBucket[] = [
   },
 ];
 
-export const CLASIFICAR_LEVELS: ClasificarLevelConfig[] = Array.from({ length: 150 }, (_, idx) => {
+export const CLASIFICAR_LEVELS: ClasificarLevelConfig[] = Array.from({ length: 1000 }, (_, idx) => {
   const level = idx + 1;
   const tier = level <= 50 ? 1 : level <= 100 ? 2 : 3;
   const isMilestone = level % 10 === 0;
@@ -369,7 +369,7 @@ const TOPO_THEMES = [
   { targetEmoji: "🦋", targetName: "mariposa", decoyEmoji: "🐝" },
 ];
 
-export const TOPOS_LEVELS: ToposLevelConfig[] = Array.from({ length: 150 }, (_, idx) => {
+export const TOPOS_LEVELS: ToposLevelConfig[] = Array.from({ length: 1000 }, (_, idx) => {
   const level = idx + 1;
   const tier = level <= 50 ? 1 : level <= 100 ? 2 : 3;
   const isMilestone = level % 10 === 0;
@@ -410,7 +410,7 @@ export interface EcoLevelConfig extends LevelMeta {
   starsReward: number;
 }
 
-export const ECO_LEVELS: EcoLevelConfig[] = Array.from({ length: 150 }, (_, idx) => {
+export const ECO_LEVELS: EcoLevelConfig[] = Array.from({ length: 1000 }, (_, idx) => {
   const level = idx + 1;
   const tier = level <= 50 ? 1 : level <= 100 ? 2 : 3;
   const isMilestone = level % 10 === 0;
@@ -543,7 +543,7 @@ const SHAPE_BLUEPRINTS: Array<{
   },
 ];
 
-export const FORMAS_LEVELS: FormasLevelConfig[] = Array.from({ length: 150 }, (_, idx) => {
+export const FORMAS_LEVELS: FormasLevelConfig[] = Array.from({ length: 1000 }, (_, idx) => {
   const level = idx + 1;
   const tier = level <= 50 ? 1 : level <= 100 ? 2 : 3;
   const isMilestone = level % 10 === 0;
@@ -593,7 +593,7 @@ const BUSCAR_THEMES = [
   { targetEmoji: "⛄", targetPlural: "muñecos", distractors: ["❄️", "🐧", "🛷", "🌲", "🧊", "🧣"], sceneBg: "from-sky-100 to-indigo-100" },
 ];
 
-export const BUSCAR_LEVELS: BuscarLevelConfig[] = Array.from({ length: 150 }, (_, idx) => {
+export const BUSCAR_LEVELS: BuscarLevelConfig[] = Array.from({ length: 1000 }, (_, idx) => {
   const level = idx + 1;
   const tier = level <= 50 ? 1 : level <= 100 ? 2 : 3;
   const isMilestone = level % 10 === 0;
