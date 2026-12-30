@@ -374,6 +374,103 @@ const GAMES: GameCardConfig[] = [
       </div>
     ),
   },
+  {
+    id: "sumas",
+    href: "/juegos/sumas",
+    title: "Sumas",
+    speech: "¡Vamos a sumar con dibujitos, Dani!",
+    gradient: "from-blue-400 via-sky-500 to-emerald-500",
+    borderBottom: "border-b-sky-800",
+    badgeBg: "bg-sky-950/25",
+    renderArt: () => (
+      <div className="relative flex items-center justify-center gap-1.5 w-36 h-24 sm:w-40 sm:h-28 animate-float-slow">
+        <span className="text-4xl leading-none drop-shadow-sm">🍎</span>
+        <span className="text-3xl font-black text-yellow-200">+</span>
+        <span className="text-4xl leading-none drop-shadow-sm">🍎</span>
+        <span className="px-2 py-0.5 rounded-full bg-amber-400 border-2 border-white text-white text-xl font-black shadow-md">2</span>
+      </div>
+    ),
+  },
+  {
+    id: "clasificar",
+    href: "/juegos/clasificar",
+    title: "Clasificar",
+    speech: "¡A ordenar cada dibujo en su cesta, Dani!",
+    gradient: "from-orange-400 via-amber-500 to-rose-500",
+    borderBottom: "border-b-rose-800",
+    badgeBg: "bg-rose-950/25",
+    renderArt: () => (
+      <div className="relative flex items-center justify-center gap-2 w-36 h-24 sm:w-40 sm:h-28 animate-float-slow">
+        <span className="w-14 h-14 rounded-2xl bg-white/90 flex items-center justify-center text-3xl shadow-md">🍓</span>
+        <span className="w-14 h-14 rounded-2xl bg-white/90 flex items-center justify-center text-3xl shadow-md">🐶</span>
+      </div>
+    ),
+  },
+  {
+    id: "topos",
+    href: "/juegos/topos",
+    title: "Topos",
+    speech: "¡A atrapar al topito simpático, Dani!",
+    gradient: "from-emerald-400 via-lime-500 to-green-600",
+    borderBottom: "border-b-green-900",
+    badgeBg: "bg-green-950/25",
+    renderArt: () => (
+      <div className="relative flex flex-col items-center justify-end w-36 h-24 sm:w-40 sm:h-28 pb-1 animate-float-slow">
+        <span className="text-6xl leading-none drop-shadow-md -mb-2 z-10">🐹</span>
+        <span className="w-24 h-6 rounded-full bg-amber-900/75 border-2 border-amber-700" />
+      </div>
+    ),
+  },
+  {
+    id: "eco",
+    href: "/juegos/eco",
+    title: "Eco",
+    speech: "¡A repetir las luces musicales, Dani!",
+    gradient: "from-purple-400 via-fuchsia-500 to-pink-500",
+    borderBottom: "border-b-purple-900",
+    badgeBg: "bg-purple-950/25",
+    renderArt: () => (
+      <div className="relative grid grid-cols-2 gap-1.5 w-24 h-24 items-center justify-items-center animate-float-slow">
+        <span className="w-10 h-10 rounded-xl bg-rose-400 border-2 border-white shadow-md flex items-center justify-center text-xl">🐶</span>
+        <span className="w-10 h-10 rounded-xl bg-emerald-400 border-2 border-white shadow-md flex items-center justify-center text-xl">🐸</span>
+        <span className="w-10 h-10 rounded-xl bg-yellow-300 border-2 border-white shadow-md flex items-center justify-center text-xl">🐥</span>
+        <span className="w-10 h-10 rounded-xl bg-sky-400 border-2 border-white shadow-md flex items-center justify-center text-xl">🐳</span>
+      </div>
+    ),
+  },
+  {
+    id: "formas",
+    href: "/juegos/formas",
+    title: "Formas",
+    speech: "¡Vamos a encajar figuras geométricas, Dani!",
+    gradient: "from-violet-400 via-indigo-500 to-sky-500",
+    borderBottom: "border-b-indigo-900",
+    badgeBg: "bg-indigo-950/25",
+    renderArt: () => (
+      <div className="relative flex items-center justify-center gap-2 w-36 h-24 sm:w-40 sm:h-28 animate-float-slow">
+        <span className="w-11 h-11 rounded-full bg-yellow-300 border-3 border-white shadow-md" />
+        <span className="w-11 h-11 rounded-xl bg-rose-400 border-3 border-white shadow-md rotate-12" />
+        <span className="text-4xl leading-none drop-shadow-md">⭐</span>
+      </div>
+    ),
+  },
+  {
+    id: "buscar",
+    href: "/juegos/buscar",
+    title: "Buscar",
+    speech: "¡A buscar los dibujos escondidos, Dani!",
+    gradient: "from-amber-400 via-orange-400 to-yellow-500",
+    borderBottom: "border-b-amber-800",
+    badgeBg: "bg-amber-950/25",
+    renderArt: () => (
+      <div className="relative flex items-center justify-center gap-1 w-36 h-24 sm:w-40 sm:h-28 animate-float-slow">
+        <span className="text-4xl opacity-80">🌻</span>
+        <span className="text-5xl drop-shadow-md scale-110">🦋</span>
+        <span className="text-4xl opacity-80">🍄</span>
+        <span className="absolute -top-1 right-2 text-3xl drop-shadow-sm">🔎</span>
+      </div>
+    ),
+  },
 ];
 
 export default function HomePage() {
@@ -399,6 +496,12 @@ export default function HomePage() {
     letras: [],
     laberinto: [],
     ordenar: [],
+    sumas: [],
+    clasificar: [],
+    topos: [],
+    eco: [],
+    formas: [],
+    buscar: [],
   });
 
   useEffect(() => {

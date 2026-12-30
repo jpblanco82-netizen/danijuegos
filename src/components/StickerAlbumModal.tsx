@@ -12,6 +12,7 @@ import {
   getUnlockedStickers,
   getUnseenStickers,
   STARS_PER_STICKER,
+  STICKER_PAGES,
   STICKERS,
   type StickerDef,
 } from "@/lib/stickers";
@@ -26,6 +27,7 @@ interface StickerAlbumModalProps {
 export function StickerAlbumModal({ open, onClose }: StickerAlbumModalProps) {
   const [stars, setStars] = useState(0);
   const [seenIds, setSeenIds] = useState<string[]>([]);
+  const [pageIdx, setPageIdx] = useState(0);
   const [poppingId, setPoppingId] = useState<string | null>(null);
   const [wigglingId, setWigglingId] = useState<string | null>(null);
 
@@ -44,6 +46,14 @@ export function StickerAlbumModal({ open, onClose }: StickerAlbumModalProps) {
     const p = getProgress();
     const unlocked = getUnlockedStickers(p.stars);
     const unseen = getUnseenStickers(p.stars, p.seenStickerIds);
+
+    // Abrir automáticamente en la página con la pegatina nueva o la siguiente por desbloquear
+    const focusSticker =
+      unseen[unseen.length - 1] ??
+      getNextStickerInfo(p.stars).nextSticker ??
+      STICKERS[STICKERS.length - 1];
+    setPageIdx(Math.min(STICKER_PAGES.length - 1, Math.floor((focusSticker.number - 1) / 20)));
+
     if (unseen.length === 1) {
       speak(`¡Nueva pegatina desbloqueada! ${unseen[0].name}.`);
     } else if (unseen.length > 1) {
@@ -60,6 +70,8 @@ export function StickerAlbumModal({ open, onClose }: StickerAlbumModalProps) {
   const unlocked = getUnlockedStickers(stars);
   const unseenSet = new Set(getUnseenStickers(stars, seenIds).map((s) => s.id));
   const nextInfo = getNextStickerInfo(stars);
+  const currentPage = STICKER_PAGES[pageIdx] ?? STICKER_PAGES[0];
+  const visibleStickers = STICKERS.slice(currentPage.start - 1, currentPage.end);
 
   const handleClose = () => {
     playTap();
@@ -181,13 +193,56 @@ export function StickerAlbumModal({ open, onClose }: StickerAlbumModalProps) {
           )}
         </div>
 
-        {/* Cuadrícula de 30 pegatinas coleccionables */}
+        {/* Pestañas de las 5 páginas del álbum (20 pegatinas por página = 100 total) */}
+        <div className="shrink-0 px-4 sm:px-6 pt-3 pb-1 grid grid-cols-5 gap-2 bg-white/80">
+          {STICKER_PAGES.map((pg) => {
+            const pageStickers = STICKERS.slice(pg.start - 1, pg.end);
+            const pageUnlocked = pageStickers.filter(
+              (s) => stars >= s.starsRequired
+            ).length;
+            const pageHasNew = pageStickers.some((s) => unseenSet.has(s.id));
+            const isActive = pageIdx === pg.index;
+
+            return (
+              <button
+                key={pg.index}
+                type="button"
+                onClick={() => {
+                  playTap();
+                  setPageIdx(pg.index);
+                }}
+                className={`relative py-2 px-1 rounded-2xl border-3 border-b-4 flex flex-col items-center justify-center gap-0.5 transition-all active:scale-95 ${
+                  isActive
+                    ? "bg-gradient-to-b from-fuchsia-400 to-purple-500 border-white border-b-purple-700 text-white shadow-md scale-[1.03]"
+                    : "bg-amber-50/70 border-amber-100 border-b-amber-200 text-slate-700"
+                }`}
+              >
+                {pageHasNew && (
+                  <span className="absolute -top-1.5 -right-1 w-3.5 h-3.5 rounded-full bg-rose-500 border-2 border-white animate-bounce" />
+                )}
+                <span className="text-xl sm:text-2xl leading-none">{pg.emoji}</span>
+                <span className="text-xs sm:text-sm font-black tabular-nums leading-none">
+                  {pg.label}
+                </span>
+                <span
+                  className={`text-[11px] font-bold leading-none ${
+                    isActive ? "text-yellow-200" : "text-amber-600"
+                  }`}
+                >
+                  ⭐{pageUnlocked}/20
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Cuadrícula de pegatinas coleccionables de la página activa */}
         <div
           style={{ touchAction: "pan-y" }}
           className="flex-1 overflow-y-auto p-4 sm:p-6"
         >
           <div className="grid grid-cols-3 sm:grid-cols-5 gap-3 sm:gap-4">
-            {STICKERS.map((sticker) => {
+            {visibleStickers.map((sticker) => {
               const isUnlocked = stars >= sticker.starsRequired;
               const isNew = unseenSet.has(sticker.id);
               const isPopping = poppingId === sticker.id;

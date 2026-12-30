@@ -12,7 +12,13 @@ export type GameId =
   | "puzzle"
   | "letras"
   | "laberinto"
-  | "ordenar";
+  | "ordenar"
+  | "sumas"
+  | "clasificar"
+  | "topos"
+  | "eco"
+  | "formas"
+  | "buscar";
 
 export const TOTAL_LEVELS_PER_GAME = 150;
 
@@ -31,6 +37,12 @@ export const GAME_TOTAL_LEVELS: Record<GameId, number> = {
   letras: 150,
   laberinto: 150,
   ordenar: 150,
+  sumas: 150,
+  clasificar: 150,
+  topos: 150,
+  eco: 150,
+  formas: 150,
+  buscar: 150,
 };
 
 export function getTotalLevelsForGame(gameId: GameId): number {
@@ -52,6 +64,12 @@ export const ALL_GAME_IDS: GameId[] = [
   "letras",
   "laberinto",
   "ordenar",
+  "sumas",
+  "clasificar",
+  "topos",
+  "eco",
+  "formas",
+  "buscar",
 ];
 
 export type ProgressCategory =
@@ -68,7 +86,13 @@ export type ProgressCategory =
   | "puzzlesSolved"
   | "lettersSolved"
   | "mazesSolved"
-  | "orderingSolved";
+  | "orderingSolved"
+  | "sumsSolved"
+  | "sortingSolved"
+  | "molesCaught"
+  | "echoSolved"
+  | "shapesSolved"
+  | "hiddenFound";
 
 export type CompletedLevelsMap = Record<GameId, number[]>;
 
@@ -88,6 +112,12 @@ export interface GameProgress {
   lettersSolved: number;
   mazesSolved: number;
   orderingSolved: number;
+  sumsSolved: number;
+  sortingSolved: number;
+  molesCaught: number;
+  echoSolved: number;
+  shapesSolved: number;
+  hiddenFound: number;
   completedLevels: CompletedLevelsMap;
   seenStickerIds: string[];
   muted: boolean;
@@ -115,6 +145,12 @@ function createEmptyLevels(): CompletedLevelsMap {
     letras: [],
     laberinto: [],
     ordenar: [],
+    sumas: [],
+    clasificar: [],
+    topos: [],
+    eco: [],
+    formas: [],
+    buscar: [],
   };
 }
 
@@ -134,6 +170,12 @@ const DEFAULT_PROGRESS: GameProgress = {
   lettersSolved: 0,
   mazesSolved: 0,
   orderingSolved: 0,
+  sumsSolved: 0,
+  sortingSolved: 0,
+  molesCaught: 0,
+  echoSolved: 0,
+  shapesSolved: 0,
+  hiddenFound: 0,
   completedLevels: createEmptyLevels(),
   seenStickerIds: [],
   muted: false,
@@ -211,6 +253,12 @@ export function getProgress(): GameProgress {
       lettersSolved: typeof parsed.lettersSolved === "number" ? Math.max(0, Math.floor(parsed.lettersSolved)) : 0,
       mazesSolved: typeof parsed.mazesSolved === "number" ? Math.max(0, Math.floor(parsed.mazesSolved)) : 0,
       orderingSolved: typeof parsed.orderingSolved === "number" ? Math.max(0, Math.floor(parsed.orderingSolved)) : 0,
+      sumsSolved: typeof parsed.sumsSolved === "number" ? Math.max(0, Math.floor(parsed.sumsSolved)) : 0,
+      sortingSolved: typeof parsed.sortingSolved === "number" ? Math.max(0, Math.floor(parsed.sortingSolved)) : 0,
+      molesCaught: typeof parsed.molesCaught === "number" ? Math.max(0, Math.floor(parsed.molesCaught)) : 0,
+      echoSolved: typeof parsed.echoSolved === "number" ? Math.max(0, Math.floor(parsed.echoSolved)) : 0,
+      shapesSolved: typeof parsed.shapesSolved === "number" ? Math.max(0, Math.floor(parsed.shapesSolved)) : 0,
+      hiddenFound: typeof parsed.hiddenFound === "number" ? Math.max(0, Math.floor(parsed.hiddenFound)) : 0,
       completedLevels: sanitizeLevels(parsed.completedLevels),
       seenStickerIds: Array.isArray(parsed.seenStickerIds)
         ? Array.from(
