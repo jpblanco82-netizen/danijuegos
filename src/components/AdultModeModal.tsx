@@ -276,10 +276,7 @@ export function AdultModeModal({ open, onClose }: AdultModeModalProps) {
           </div>
         ) : (
           /* Vista 2: Panel de Control de Adultos */
-          <div
-            style={{ touchAction: "pan-y" }}
-            className="flex-1 overflow-y-auto p-5 sm:p-6 flex flex-col gap-5"
-          >
+          <div className="touch-scroll-y flex-1 min-h-0 p-5 sm:p-6 flex flex-col gap-5">
             {feedbackMessage && (
               <div className="px-4 py-3 rounded-2xl bg-emerald-50 border-2 border-emerald-200 text-emerald-800 font-bold flex items-center gap-2">
                 <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />

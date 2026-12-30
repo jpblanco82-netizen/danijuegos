@@ -638,11 +638,9 @@ export default function HomePage() {
         </div>
       </header>
 
-      {/* Rejilla de tarjetas gigantes del parque (scroll suave para los 14 juegos) */}
-      <section
-        style={{ touchAction: "pan-y" }}
-        className="relative z-10 flex-1 min-h-0 overflow-y-auto pr-0.5 pb-2 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 auto-rows-max gap-3 sm:gap-4 items-stretch py-1"
-      >
+      {/* Rejilla de tarjetas gigantes del parque (scroll táctil fluido para los 20 juegos) */}
+      <section className="touch-scroll-y relative z-10 flex-1 min-h-0 pr-1">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 items-stretch py-1 pb-6">
         {GAMES.filter((g) => !hiddenGames.includes(g.id)).map((game) => {
           const doneCount = completedLevels[game.id]?.length ?? 0;
           const totalForGame = getTotalLevelsForGame(game.id);
@@ -725,6 +723,7 @@ export default function HomePage() {
             </Link>
           );
         })}
+        </div>
       </section>
 
       <StickerAlbumModal open={albumOpen} onClose={() => setAlbumOpen(false)} />

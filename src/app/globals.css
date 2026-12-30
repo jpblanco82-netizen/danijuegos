@@ -22,7 +22,7 @@ body {
   height: 100%;
   overflow: hidden;
   overscroll-behavior: none;
-  touch-action: none;
+  touch-action: manipulation;
   font-family: var(--font-kids);
   background: linear-gradient(160deg, #bae6fd 0%, #e0f2fe 45%, #fef9c3 100%);
   color: #1e293b;
@@ -36,8 +36,39 @@ svg {
 
 button,
 a {
-  touch-action: none;
+  touch-action: manipulation;
   cursor: pointer;
+}
+
+/* Smooth vertical touch scrolling for tablet grids and modals */
+.touch-scroll-y {
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(14, 165, 233, 0.55) rgba(255, 255, 255, 0.45);
+}
+
+.touch-scroll-y a,
+.touch-scroll-y button {
+  touch-action: pan-y;
+}
+
+.touch-scroll-y::-webkit-scrollbar {
+  width: 10px;
+}
+
+.touch-scroll-y::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.45);
+  border-radius: 9999px;
+}
+
+.touch-scroll-y::-webkit-scrollbar-thumb {
+  background: rgba(14, 165, 233, 0.55);
+  border-radius: 9999px;
+  border: 2px solid rgba(255, 255, 255, 0.7);
 }
 
 /* 3D Card Flip helpers for Memory */

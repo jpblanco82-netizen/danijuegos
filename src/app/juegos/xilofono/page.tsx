@@ -244,7 +244,7 @@ export default function XilofonoGamePage() {
           isPointerDownRef.current = false;
           lastSlideBarRef.current = null;
         }}
-        className="relative flex-1 min-h-0 w-full max-w-6xl mx-auto rounded-[2.5rem] bg-gradient-to-b from-amber-200/80 to-amber-300/80 border-[6px] border-white shadow-2xl p-3 sm:p-6 flex items-center justify-center overflow-hidden"
+        className="relative flex-1 min-h-0 w-full max-w-6xl mx-auto rounded-[2.5rem] bg-gradient-to-b from-amber-200/80 to-amber-300/80 border-[6px] border-white shadow-2xl p-3 sm:p-6 flex items-center justify-center overflow-hidden touch-none"
       >
         <div className="pointer-events-none absolute inset-x-6 top-[28%] h-5 rounded-full bg-amber-700/25" />
         <div className="pointer-events-none absolute inset-x-6 bottom-[28%] h-5 rounded-full bg-amber-700/25" />
@@ -275,7 +275,7 @@ export default function XilofonoGamePage() {
                     triggerBar(bar.index, e.clientX, e.clientY);
                   }}
                   aria-label={`Nota ${bar.note}`}
-                  className={`relative w-full ${bar.heightClass} min-h-[140px] rounded-[1.5rem] sm:rounded-[2rem] bg-gradient-to-b ${bar.gradient} border-4 border-white border-b-[10px] ${bar.borderBottom} shadow-xl flex flex-col items-center justify-between py-4 sm:py-6 transition-transform ${
+                  className={`touch-none relative w-full ${bar.heightClass} min-h-[140px] rounded-[1.5rem] sm:rounded-[2rem] bg-gradient-to-b ${bar.gradient} border-4 border-white border-b-[10px] ${bar.borderBottom} shadow-xl flex flex-col items-center justify-between py-4 sm:py-6 transition-transform ${
                     isPressed ? "scale-95 translate-y-1.5 brightness-110" : ""
                   } ${
                     isTarget
