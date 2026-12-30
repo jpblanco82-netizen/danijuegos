@@ -660,7 +660,9 @@ export default function HomePage() {
                   window.setTimeout(() => {
                     setWigglingLockedId((cur) => (cur === game.id ? null : cur));
                   }, 480);
-                  speak("Este juego tiene candado. ¡Elige otro juego!");
+                  speak(
+                    "Dani, pórtate bien y papá o mamá lo desbloqueará para que puedas jugar"
+                  );
                 }}
                 aria-label={`${game.title} bloqueado con candado`}
                 className={`group relative min-h-[168px] sm:min-h-[192px] rounded-[2rem] sm:rounded-[2.25rem] bg-gradient-to-b ${game.gradient} border-[5px] border-white border-b-[10px] ${game.borderBottom} shadow-xl flex flex-col items-center justify-center gap-2 sm:gap-3 p-3 sm:p-4 overflow-hidden opacity-70 saturate-50 ${

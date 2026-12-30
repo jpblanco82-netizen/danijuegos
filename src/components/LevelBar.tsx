@@ -9,7 +9,7 @@ import {
   subscribeProgress,
   type GameId,
 } from "@/lib/storage";
-import { playTap, stopSpeaking } from "@/lib/sound";
+import { playGentleTryAgain, playTap, speak, stopSpeaking } from "@/lib/sound";
 
 export interface LevelMeta {
   level: number;
@@ -338,14 +338,24 @@ export function LevelBar({
       {isGameLocked && (
         <div className="fixed inset-0 z-[60] bg-sky-950/75 backdrop-blur-md flex items-center justify-center p-5">
           <div className="w-full max-w-md rounded-[2.5rem] bg-white border-[6px] border-amber-300 shadow-2xl p-7 flex flex-col items-center gap-4 text-center animate-star-pop">
-            <div className="w-24 h-24 rounded-full bg-rose-100 border-4 border-rose-200 flex items-center justify-center text-rose-500 shadow-inner">
+            <button
+              type="button"
+              onClick={() => {
+                playGentleTryAgain();
+                speak(
+                  "Dani, pórtate bien y papá o mamá lo desbloqueará para que puedas jugar"
+                );
+              }}
+              aria-label="Escuchar aviso del candado"
+              className="w-24 h-24 rounded-full bg-rose-100 border-4 border-rose-200 flex items-center justify-center text-rose-500 shadow-inner active:scale-95 transition-transform"
+            >
               <Lock className="w-12 h-12" strokeWidth={2.7} />
-            </div>
+            </button>
             <h2 className="text-3xl font-black text-slate-800">
               Juego con candado
             </h2>
             <p className="text-base font-bold text-slate-500">
-              Este juego está bloqueado desde el Modo Adulto. ¡Elige otro juego en el menú!
+              Dani, pórtate bien y papá o mamá lo desbloqueará para que puedas jugar.
             </p>
             <Link
               href="/"
