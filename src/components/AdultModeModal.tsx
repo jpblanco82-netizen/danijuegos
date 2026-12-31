@@ -24,6 +24,7 @@ import {
   resetStarsOnly,
   setAllGamesLocked,
   setAudioSettings,
+  setGamesLocked,
   subscribeProgress,
   toggleGameLock,
   toggleGameVisibility,
@@ -32,6 +33,7 @@ import {
 } from "@/lib/storage";
 import { playTap, stopSpeaking } from "@/lib/sound";
 import { getUnlockedStickers, STICKERS } from "@/lib/stickers";
+import { GAME_CATEGORIES } from "@/lib/categories";
 import { DaniAvatar } from "@/components/DaniAvatar";
 
 const ADULT_PIN = "1080";
@@ -410,107 +412,199 @@ export function AdultModeModal({ open, onClose }: AdultModeModalProps) {
                   </button>
                 </div>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {GAME_LIST.map((game) => {
-                  const done = progress.completedLevels[game.id]?.length ?? 0;
-                  const hidden = progress.hiddenGames.includes(game.id);
-                  const locked = progress.lockedGames.includes(game.id);
-                  const cannotHide = !hidden && visibleCount <= 1;
+              <div className="flex flex-col gap-4">
+                {GAME_CATEGORIES.map((category) => {
+                  const categoryGames = GAME_LIST.filter((g) =>
+                    category.gameIds.includes(g.id)
+                  );
+                  const lockedInCat = categoryGames.filter((g) =>
+                    progress.lockedGames.includes(g.id)
+                  ).length;
+                  const allLockedInCat =
+                    categoryGames.length > 0 &&
+                    lockedInCat === categoryGames.length;
 
                   return (
-                    <div
-                      key={game.id}
-                      className={`p-3 rounded-2xl border-2 flex items-center justify-between gap-2 ${
-                        locked
-                          ? "bg-rose-50/80 border-rose-200"
-                          : hidden
-                            ? "bg-slate-100 border-slate-200 opacity-75"
-                            : "bg-slate-50 border-slate-200"
-                      }`}
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="text-3xl leading-none">{game.emoji}</span>
-                        <div className="min-w-0">
-                          <div className="font-black text-slate-800 truncate flex items-center gap-1.5">
-                            <span className="truncate">{game.name}</span>
-                            {locked && (
-                              <span className="px-1.5 py-0.5 rounded-md bg-rose-500 text-white text-[10px] font-black shrink-0">
-                                🔒
-                              </span>
-                            )}
-                          </div>
-                          <div className="text-xs font-bold text-slate-500">
-                            ⭐ {done}/{getTotalLevelsForGame(game.id)} niveles
-                          </div>
+                    <div key={category.id} className="flex flex-col gap-2">
+                      <div
+                        className={`px-3 py-2 rounded-2xl border flex items-center justify-between gap-2 flex-wrap ${category.chipBg}`}
+                      >
+                        <div className="flex items-center gap-2 font-black text-sm">
+                          <span className="text-lg leading-none">
+                            {category.emoji}
+                          </span>
+                          <span>{category.label}</span>
+                          <span className="px-2 py-0.5 rounded-full bg-white/80 text-xs font-black tabular-nums">
+                            {lockedInCat > 0
+                              ? `🔒 ${lockedInCat}/${categoryGames.length}`
+                              : `${categoryGames.length} juegos`}
+                          </span>
                         </div>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            playTap();
+                            setGamesLocked(category.gameIds, !allLockedInCat);
+                            showNotice(
+                              allLockedInCat
+                                ? `Categoría ${category.label} desbloqueada`
+                                : `Categoría ${category.label} bloqueada con candado`
+                            );
+                          }}
+                          className={`px-2.5 py-1 rounded-xl border text-xs font-black flex items-center gap-1 active:scale-95 transition-transform ${
+                            allLockedInCat
+                              ? "bg-emerald-100 hover:bg-emerald-200 border-emerald-300 text-emerald-800"
+                              : "bg-rose-100 hover:bg-rose-200 border-rose-200 text-rose-700"
+                          }`}
+                        >
+                          {allLockedInCat ? (
+                            <>
+                              <LockOpen className="w-3.5 h-3.5" />
+                              <span>Abrir grupo</span>
+                            </>
+                          ) : (
+                            <>
+                              <Lock className="w-3.5 h-3.5" />
+                              <span>Bloquear grupo</span>
+                            </>
+                          )}
+                        </button>
                       </div>
 
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            playTap();
-                            toggleGameLock(game.id);
-                            showNotice(
-                              locked
-                                ? `${game.name} desbloqueado para Dani`
-                                : `${game.name} bloqueado con candado`
-                            );
-                          }}
-                          title={locked ? "Quitar candado" : "Bloquear juego con candado"}
-                          aria-label={locked ? `Desbloquear ${game.name}` : `Bloquear ${game.name}`}
-                          className={`w-10 h-10 rounded-xl border flex items-center justify-center transition-colors active:scale-95 ${
-                            locked
-                              ? "bg-rose-500 border-rose-600 text-white shadow-xs"
-                              : "bg-emerald-100 border-emerald-200 text-emerald-700"
-                          }`}
-                        >
-                          {locked ? <Lock className="w-5 h-5" /> : <LockOpen className="w-5 h-5" />}
-                        </button>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {categoryGames.map((game) => {
+                          const done =
+                            progress.completedLevels[game.id]?.length ?? 0;
+                          const hidden = progress.hiddenGames.includes(game.id);
+                          const locked = progress.lockedGames.includes(game.id);
+                          const cannotHide = !hidden && visibleCount <= 1;
 
-                        <button
-                          type="button"
-                          disabled={cannotHide}
-                          onClick={() => {
-                            playTap();
-                            toggleGameVisibility(game.id);
-                            showNotice(
-                              hidden
-                                ? `${game.name} visible en el menú`
-                                : `${game.name} oculto del menú`
-                            );
-                          }}
-                          title={hidden ? "Mostrar juego" : "Ocultar juego"}
-                          aria-label={hidden ? `Mostrar ${game.name}` : `Ocultar ${game.name}`}
-                          className={`w-10 h-10 rounded-xl border flex items-center justify-center transition-colors ${
-                            cannotHide
-                              ? "bg-slate-100 border-slate-200 text-slate-300"
-                              : hidden
-                                ? "bg-slate-200 border-slate-300 text-slate-600"
-                                : "bg-sky-100 border-sky-200 text-sky-700"
-                          }`}
-                        >
-                          {hidden ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                        </button>
+                          return (
+                            <div
+                              key={game.id}
+                              className={`p-3 rounded-2xl border-2 flex items-center justify-between gap-2 ${
+                                locked
+                                  ? "bg-rose-50/80 border-rose-200"
+                                  : hidden
+                                    ? "bg-slate-100 border-slate-200 opacity-75"
+                                    : "bg-slate-50 border-slate-200"
+                              }`}
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <span className="text-3xl leading-none">
+                                  {game.emoji}
+                                </span>
+                                <div className="min-w-0">
+                                  <div className="font-black text-slate-800 truncate flex items-center gap-1.5">
+                                    <span className="truncate">{game.name}</span>
+                                    {locked && (
+                                      <span className="px-1.5 py-0.5 rounded-md bg-rose-500 text-white text-[10px] font-black shrink-0">
+                                        🔒
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="text-xs font-bold text-slate-500">
+                                    ⭐ {done}/{getTotalLevelsForGame(game.id)}{" "}
+                                    niveles
+                                  </div>
+                                </div>
+                              </div>
 
-                        <button
-                          type="button"
-                          disabled={done === 0}
-                          onClick={() => {
-                            playTap();
-                            resetGameProgress(game.id);
-                            showNotice(`Progreso de ${game.name} reiniciado`);
-                          }}
-                          title="Reiniciar niveles de este juego"
-                          aria-label={`Reiniciar ${game.name}`}
-                          className={`w-10 h-10 rounded-xl border flex items-center justify-center transition-colors ${
-                            done === 0
-                              ? "bg-slate-100 border-slate-200 text-slate-300"
-                              : "bg-amber-100 border-amber-200 text-amber-700 active:scale-95"
-                          }`}
-                        >
-                          <RotateCcw className="w-5 h-5" />
-                        </button>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    playTap();
+                                    toggleGameLock(game.id);
+                                    showNotice(
+                                      locked
+                                        ? `${game.name} desbloqueado para Dani`
+                                        : `${game.name} bloqueado con candado`
+                                    );
+                                  }}
+                                  title={
+                                    locked
+                                      ? "Quitar candado"
+                                      : "Bloquear juego con candado"
+                                  }
+                                  aria-label={
+                                    locked
+                                      ? `Desbloquear ${game.name}`
+                                      : `Bloquear ${game.name}`
+                                  }
+                                  className={`w-10 h-10 rounded-xl border flex items-center justify-center transition-colors active:scale-95 ${
+                                    locked
+                                      ? "bg-rose-500 border-rose-600 text-white shadow-xs"
+                                      : "bg-emerald-100 border-emerald-200 text-emerald-700"
+                                  }`}
+                                >
+                                  {locked ? (
+                                    <Lock className="w-5 h-5" />
+                                  ) : (
+                                    <LockOpen className="w-5 h-5" />
+                                  )}
+                                </button>
+
+                                <button
+                                  type="button"
+                                  disabled={cannotHide}
+                                  onClick={() => {
+                                    playTap();
+                                    toggleGameVisibility(game.id);
+                                    showNotice(
+                                      hidden
+                                        ? `${game.name} visible en el menú`
+                                        : `${game.name} oculto del menú`
+                                    );
+                                  }}
+                                  title={
+                                    hidden ? "Mostrar juego" : "Ocultar juego"
+                                  }
+                                  aria-label={
+                                    hidden
+                                      ? `Mostrar ${game.name}`
+                                      : `Ocultar ${game.name}`
+                                  }
+                                  className={`w-10 h-10 rounded-xl border flex items-center justify-center transition-colors ${
+                                    cannotHide
+                                      ? "bg-slate-100 border-slate-200 text-slate-300"
+                                      : hidden
+                                        ? "bg-slate-200 border-slate-300 text-slate-600"
+                                        : "bg-sky-100 border-sky-200 text-sky-700"
+                                  }`}
+                                >
+                                  {hidden ? (
+                                    <EyeOff className="w-5 h-5" />
+                                  ) : (
+                                    <Eye className="w-5 h-5" />
+                                  )}
+                                </button>
+
+                                <button
+                                  type="button"
+                                  disabled={done === 0}
+                                  onClick={() => {
+                                    playTap();
+                                    resetGameProgress(game.id);
+                                    showNotice(
+                                      `Progreso de ${game.name} reiniciado`
+                                    );
+                                  }}
+                                  title="Reiniciar niveles de este juego"
+                                  aria-label={`Reiniciar ${game.name}`}
+                                  className={`w-10 h-10 rounded-xl border flex items-center justify-center transition-colors ${
+                                    done === 0
+                                      ? "bg-slate-100 border-slate-200 text-slate-300"
+                                      : "bg-amber-100 border-amber-200 text-amber-700 active:scale-95"
+                                  }`}
+                                >
+                                  <RotateCcw className="w-5 h-5" />
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
                   );

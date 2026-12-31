@@ -422,6 +422,21 @@ export function setAllGamesLocked(locked: boolean): GameProgress {
   });
 }
 
+export function setGamesLocked(
+  gameIds: GameId[],
+  locked: boolean
+): GameProgress {
+  const current = getProgress();
+  const targetSet = new Set(gameIds);
+  const nextLocked = locked
+    ? Array.from(new Set([...current.lockedGames, ...gameIds]))
+    : current.lockedGames.filter((id) => !targetSet.has(id));
+  return saveProgress({
+    ...current,
+    lockedGames: nextLocked,
+  });
+}
+
 export function resetGameProgress(gameId: GameId): GameProgress {
   const current = getProgress();
   return saveProgress({

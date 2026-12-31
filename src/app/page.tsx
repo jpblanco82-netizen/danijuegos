@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Lock, Volume2, VolumeX } from "lucide-react";
 import { StarCounter } from "@/components/StarCounter";
@@ -20,6 +20,11 @@ import {
   getUnseenStickers,
   STICKERS,
 } from "@/lib/stickers";
+import {
+  GAME_CATEGORIES,
+  getCategoryForGame,
+  type GameCategoryId,
+} from "@/lib/categories";
 import {
   playGentleTryAgain,
   playSparkle,
@@ -534,6 +539,10 @@ export default function HomePage() {
   const [hiddenGames, setHiddenGames] = useState<GameId[]>([]);
   const [lockedGames, setLockedGames] = useState<GameId[]>([]);
   const [wigglingLockedId, setWigglingLockedId] = useState<GameId | null>(null);
+  const [activeCategory, setActiveCategory] = useState<"todos" | GameCategoryId>(
+    "todos"
+  );
+  const gridScrollRef = useRef<HTMLElement | null>(null);
   const [completedLevels, setCompletedLevels] = useState<CompletedLevelsMap>({
     memory: [],
     burbujas: [],
@@ -578,6 +587,21 @@ export default function HomePage() {
 
   const unlockedStickersCount = getUnlockedStickers(stars).length;
   const unseenStickersCount = getUnseenStickers(stars, seenStickerIds).length;
+  const visibleGames = GAMES.filter((g) => !hiddenGames.includes(g.id));
+  const filteredGames =
+    activeCategory === "todos"
+      ? visibleGames
+      : visibleGames.filter((g) => getCategoryForGame(g.id) === activeCategory);
+
+  const handleSelectCategory = (
+    catId: "todos" | GameCategoryId,
+    speechText: string
+  ) => {
+    playTap();
+    setActiveCategory(catId);
+    speak(speechText);
+    gridScrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   const handleToggleSound = () => {
     const nextMuted = !muted;
@@ -689,10 +713,97 @@ export default function HomePage() {
         </div>
       </header>
 
-      {/* Rejilla de tarjetas gigantes del parque (scroll táctil fluido para los 20 juegos) */}
-      <section className="touch-scroll-y relative z-10 flex-1 min-h-0 pr-1">
+      {/* Barra táctil de categorías visuales (Todos por defecto) */}
+      <nav
+        aria-label="Categorías de juegos"
+        className="relative z-10 shrink-0 grid grid-cols-5 gap-1.5 sm:gap-2.5"
+      >
+        <button
+          type="button"
+          onClick={() => handleSelectCategory("todos", "¡Todos los juegos!")}
+          aria-pressed={activeCategory === "todos"}
+          className={`min-h-[54px] sm:min-h-[60px] px-1.5 sm:px-3 py-1.5 rounded-2xl sm:rounded-3xl border-3 border-b-[5px] flex items-center justify-center gap-1 sm:gap-2 transition-all active:translate-y-0.5 ${
+            activeCategory === "todos"
+              ? "bg-gradient-to-b from-amber-400 via-yellow-400 to-orange-400 border-white border-b-amber-600 text-amber-950 shadow-lg scale-[1.02]"
+              : "bg-white/85 hover:bg-white border-white border-b-sky-200 text-slate-700 shadow-sm"
+          }`}
+        >
+          <span className="text-xl sm:text-2xl leading-none shrink-0">🌟</span>
+          <span className="text-xs sm:text-base lg:text-lg font-black leading-none truncate">
+            Todos
+          </span>
+          <span
+            className={`hidden md:inline-flex px-2 py-0.5 rounded-full text-xs font-black tabular-nums ${
+              activeCategory === "todos"
+                ? "bg-white/75 text-amber-900"
+                : "bg-sky-100 text-sky-700"
+            }`}
+          >
+            {visibleGames.length}
+          </span>
+        </button>
+
+        {GAME_CATEGORIES.map((cat) => {
+          const isActive = activeCategory === cat.id;
+          const catCount = visibleGames.filter(
+            (g) => getCategoryForGame(g.id) === cat.id
+          ).length;
+
+          return (
+            <button
+              key={cat.id}
+              type="button"
+              onClick={() => handleSelectCategory(cat.id, cat.speech)}
+              aria-pressed={isActive}
+              className={`min-h-[54px] sm:min-h-[60px] px-1.5 sm:px-3 py-1.5 rounded-2xl sm:rounded-3xl border-3 border-b-[5px] flex items-center justify-center gap-1 sm:gap-2 transition-all active:translate-y-0.5 ${
+                isActive
+                  ? `bg-gradient-to-b ${cat.activeGradient} border-white ${cat.activeBorderBottom} text-white shadow-lg scale-[1.02]`
+                  : "bg-white/85 hover:bg-white border-white border-b-sky-200 text-slate-700 shadow-sm"
+              }`}
+            >
+              <span className="text-xl sm:text-2xl leading-none shrink-0">
+                {cat.emoji}
+              </span>
+              <span className="text-xs sm:text-base lg:text-lg font-black leading-none truncate">
+                <span className="lg:hidden">{cat.shortLabel}</span>
+                <span className="hidden lg:inline">{cat.label}</span>
+              </span>
+              <span
+                className={`hidden md:inline-flex px-2 py-0.5 rounded-full text-xs font-black tabular-nums ${
+                  isActive
+                    ? "bg-white/25 text-white"
+                    : "bg-sky-100 text-sky-700"
+                }`}
+              >
+                {catCount}
+              </span>
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Rejilla de tarjetas gigantes del parque (scroll táctil fluido para los 21 juegos) */}
+      <section
+        ref={gridScrollRef}
+        className="touch-scroll-y relative z-10 flex-1 min-h-0 pr-1"
+      >
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 items-stretch py-1 pb-6">
-        {GAMES.filter((g) => !hiddenGames.includes(g.id)).map((game) => {
+        {filteredGames.length === 0 && (
+          <div className="col-span-full py-12 flex flex-col items-center justify-center gap-3 text-center">
+            <span className="text-6xl">🌟</span>
+            <p className="text-xl sm:text-2xl font-black text-slate-700">
+              No hay juegos visibles en esta categoría
+            </p>
+            <button
+              type="button"
+              onClick={() => handleSelectCategory("todos", "¡Todos los juegos!")}
+              className="px-6 py-3 rounded-3xl bg-gradient-to-b from-amber-400 to-orange-400 border-4 border-white border-b-[6px] border-b-amber-600 text-amber-950 font-black text-lg shadow-lg active:translate-y-0.5"
+            >
+              Ver todos los juegos
+            </button>
+          </div>
+        )}
+        {filteredGames.map((game) => {
           const doneCount = completedLevels[game.id]?.length ?? 0;
           const totalForGame = getTotalLevelsForGame(game.id);
           const isLocked = lockedGames.includes(game.id);
