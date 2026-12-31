@@ -24,7 +24,7 @@ export const GAME_CATEGORIES: GameCategoryMeta[] = [
     activeGradient: "from-cyan-400 via-sky-500 to-blue-500",
     activeBorderBottom: "border-b-blue-700",
     chipBg: "bg-sky-50 border-sky-200 text-sky-800",
-    gameIds: ["nieve", "tobogan", "laberinto", "puzzle", "topos"],
+    gameIds: ["aventura", "nieve", "tobogan", "laberinto", "puzzle", "topos"],
   },
   {
     id: "logica",

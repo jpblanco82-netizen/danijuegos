@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element */
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -185,6 +186,36 @@ const GAMES: GameCardConfig[] = [
         <span className="absolute -top-1 right-1 w-10 h-10 rounded-full bg-amber-400 border-3 border-white text-white text-2xl font-black flex items-center justify-center shadow-lg">
           3
         </span>
+      </div>
+    ),
+  },
+  {
+    id: "aventura",
+    href: "/juegos/aventura",
+    title: "Aventura",
+    speech: "¡Vamos a la gran aventura de Dani!",
+    gradient: "from-sky-400 via-emerald-400 to-amber-400",
+    borderBottom: "border-b-emerald-700",
+    badgeBg: "bg-emerald-950/25",
+    renderArt: () => (
+      <div className="relative flex items-end justify-center w-36 h-24 sm:w-40 sm:h-28 pb-1 animate-float-slow">
+        {/* Plataforma de césped */}
+        <div className="absolute bottom-1 left-2 right-2 h-4 rounded-full bg-emerald-600 border-2 border-white shadow-md" />
+        {/* Bandera y estrella */}
+        <span className="absolute top-1 left-2 text-2xl drop-shadow-sm">⭐</span>
+        <span className="absolute top-1 right-2 text-3xl drop-shadow-sm">🏁</span>
+        {/* Héroe Dani saltando con su cara recortada */}
+        <div className="relative z-10 flex flex-col items-center -mb-0.5">
+          <img
+            src="/dani-face.png"
+            alt="Dani aventurero"
+            draggable={false}
+            className="w-15 h-15 sm:w-16 sm:h-16 object-contain drop-shadow-md -mb-2 z-10"
+          />
+          <div className="w-9 h-7 rounded-xl bg-gradient-to-b from-sky-400 to-blue-600 border-2 border-white shadow-md flex items-center justify-center text-xs">
+            ⭐
+          </div>
+        </div>
       </div>
     ),
   },
@@ -552,6 +583,7 @@ export default function HomePage() {
     contar: [],
     nieve: [],
     tobogan: [],
+    aventura: [],
     colorear: [],
     sombras: [],
     series: [],

@@ -7,6 +7,7 @@ export type GameId =
   | "contar"
   | "nieve"
   | "tobogan"
+  | "aventura"
   | "colorear"
   | "sombras"
   | "series"
@@ -32,6 +33,7 @@ export const GAME_TOTAL_LEVELS: Record<GameId, number> = {
   contar: 1000,
   nieve: 1000,
   tobogan: 1000,
+  aventura: 1000,
   colorear: 1000,
   sombras: 1000,
   series: 1000,
@@ -60,6 +62,7 @@ export const ALL_GAME_IDS: GameId[] = [
   "contar",
   "nieve",
   "tobogan",
+  "aventura",
   "colorear",
   "sombras",
   "series",
@@ -84,6 +87,7 @@ export type ProgressCategory =
   | "countingWins"
   | "snowmenBuilt"
   | "toboganWins"
+  | "aventuraWins"
   | "drawingsColored"
   | "shadowsMatched"
   | "seriesSolved"
@@ -110,6 +114,7 @@ export interface GameProgress {
   countingWins: number;
   snowmenBuilt: number;
   toboganWins: number;
+  aventuraWins: number;
   drawingsColored: number;
   shadowsMatched: number;
   seriesSolved: number;
@@ -145,6 +150,7 @@ function createEmptyLevels(): CompletedLevelsMap {
     contar: [],
     nieve: [],
     tobogan: [],
+    aventura: [],
     colorear: [],
     sombras: [],
     series: [],
@@ -171,6 +177,7 @@ const DEFAULT_PROGRESS: GameProgress = {
   countingWins: 0,
   snowmenBuilt: 0,
   toboganWins: 0,
+  aventuraWins: 0,
   drawingsColored: 0,
   shadowsMatched: 0,
   seriesSolved: 0,
@@ -265,6 +272,7 @@ export function getProgress(): GameProgress {
       countingWins: typeof parsed.countingWins === "number" ? Math.max(0, Math.floor(parsed.countingWins)) : 0,
       snowmenBuilt: typeof parsed.snowmenBuilt === "number" ? Math.max(0, Math.floor(parsed.snowmenBuilt)) : 0,
       toboganWins: typeof parsed.toboganWins === "number" ? Math.max(0, Math.floor(parsed.toboganWins)) : 0,
+      aventuraWins: typeof parsed.aventuraWins === "number" ? Math.max(0, Math.floor(parsed.aventuraWins)) : 0,
       drawingsColored: typeof parsed.drawingsColored === "number" ? Math.max(0, Math.floor(parsed.drawingsColored)) : 0,
       shadowsMatched: typeof parsed.shadowsMatched === "number" ? Math.max(0, Math.floor(parsed.shadowsMatched)) : 0,
       seriesSolved: typeof parsed.seriesSolved === "number" ? Math.max(0, Math.floor(parsed.seriesSolved)) : 0,
