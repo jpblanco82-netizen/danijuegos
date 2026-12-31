@@ -72,6 +72,15 @@ export interface SnowBond {
   restLength: number;
 }
 
+export interface WindZoneBody {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  fx: number;
+  fy: number;
+}
+
 export interface PhysicsWorld {
   gravity: number;
   snowballs: SnowballBody[];
@@ -79,6 +88,8 @@ export interface PhysicsWorld {
   seesaws: SeesawBody[];
   drawn: DrawnBody[];
   bonds: SnowBond[];
+  windZones?: WindZoneBody[];
+  enableSnowballMagnet?: boolean;
   onBouncyHit?: (snowball: SnowballBody, platform: PlatformBody) => void;
 }
 
@@ -191,6 +202,7 @@ export function createPhysicsWorld(
     seesaws,
     drawn: [],
     bonds: [],
+    enableSnowballMagnet: true,
   };
 }
 
@@ -426,6 +438,22 @@ export function nudgeSnowballTowardPartner(
   const dirX = bestTarget ? (bestTarget.x >= sb.x ? 1 : -1) : 1;
   sb.vx = clamp(sb.vx + dirX * 220, -480, 480);
   sb.vy = Math.min(sb.vy, -135);
+  return true;
+}
+
+/** Da un empujoncito juguetón a una bola hacia una meta concreta (p.ej. canasta, portería o nido) */
+export function nudgeBallTowardTarget(
+  world: PhysicsWorld,
+  ballIndex: number,
+  targetX: number,
+  targetY: number
+): boolean {
+  const sb = world.snowballs[ballIndex];
+  if (!sb) return false;
+  const dirX = targetX >= sb.x ? 1 : -1;
+  const extraUp = targetY < sb.y - 40 ? -185 : -140;
+  sb.vx = clamp(sb.vx + dirX * 235, -500, 500);
+  sb.vy = Math.min(sb.vy, extraUp);
   return true;
 }
 
@@ -747,25 +775,43 @@ export function stepPhysicsWorld(world: PhysicsWorld, dtTotal: number): void {
   const dt = Math.min(0.032, dtTotal) / SUBSTEPS;
 
   for (let step = 0; step < SUBSTEPS; step++) {
-    // 1. Imán mágico suave cuando dos bolas están muy cerquita (¡evita que se frenen a 2 cm!)
-    for (let i = 0; i < world.snowballs.length; i++) {
-      for (let j = i + 1; j < world.snowballs.length; j++) {
-        const a = world.snowballs[i];
-        const b = world.snowballs[j];
-        const dx = b.x - a.x;
-        const dy = b.y - a.y;
-        const dist = Math.hypot(dx, dy);
-        const touchDist = a.radius + b.radius + 8;
-        const magnetRange = touchDist + 135;
-        if (dist > touchDist && dist < magnetRange) {
-          const factor = 1 - (dist - touchDist) / 135;
-          const pull = 190 * factor * dt;
-          const nx = dx / dist;
-          const ny = dy / dist;
-          a.vx += nx * pull;
-          a.vy += ny * pull * 0.45;
-          b.vx -= nx * pull;
-          b.vy -= ny * pull * 0.45;
+    // 1. Imán mágico suave cuando dos bolas están muy cerquita (solo cuando está activado, p.ej. Muñeco de Nieve)
+    if (world.enableSnowballMagnet !== false) {
+      for (let i = 0; i < world.snowballs.length; i++) {
+        for (let j = i + 1; j < world.snowballs.length; j++) {
+          const a = world.snowballs[i];
+          const b = world.snowballs[j];
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const dist = Math.hypot(dx, dy);
+          const touchDist = a.radius + b.radius + 8;
+          const magnetRange = touchDist + 135;
+          if (dist > touchDist && dist < magnetRange) {
+            const factor = 1 - (dist - touchDist) / 135;
+            const pull = 190 * factor * dt;
+            const nx = dx / dist;
+            const ny = dy / dist;
+            a.vx += nx * pull;
+            a.vy += ny * pull * 0.45;
+            b.vx -= nx * pull;
+            b.vy -= ny * pull * 0.45;
+          }
+        }
+      }
+    }
+
+    // 1b. Corrientes de viento / impulsores mágicos (usados en Tobogán Mágico)
+    if (world.windZones && world.windZones.length > 0) {
+      for (const wz of world.windZones) {
+        const minX = wz.x - wz.w / 2;
+        const maxX = wz.x + wz.w / 2;
+        const minY = wz.y - wz.h / 2;
+        const maxY = wz.y + wz.h / 2;
+        for (const sb of world.snowballs) {
+          if (sb.x >= minX && sb.x <= maxX && sb.y >= minY && sb.y <= maxY) {
+            sb.vx += wz.fx * dt;
+            sb.vy += wz.fy * dt;
+          }
         }
       }
     }

@@ -239,6 +239,56 @@ const GAMES: GameCardConfig[] = [
     ),
   },
   {
+    id: "tobogan",
+    href: "/juegos/tobogan",
+    title: "Tobogán",
+    speech: "¡A dibujar toboganes mágicos, Dani!",
+    gradient: "from-emerald-400 via-sky-400 to-fuchsia-500",
+    borderBottom: "border-b-fuchsia-800",
+    badgeBg: "bg-indigo-950/25",
+    renderArt: () => (
+      <div className="relative flex items-center justify-center w-36 h-24 sm:w-40 sm:h-28 animate-float-slow">
+        <svg
+          viewBox="0 0 180 125"
+          className="w-36 h-24 sm:w-40 sm:h-28 drop-shadow-lg"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id="homeRainbowSlide" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#FB7185" />
+              <stop offset="33%" stopColor="#FACC15" />
+              <stop offset="66%" stopColor="#34D399" />
+              <stop offset="100%" stopColor="#38BDF8" />
+            </linearGradient>
+          </defs>
+          {/* Rampa arcoíris */}
+          <path
+            d="M18 44 Q82 104 148 92"
+            fill="none"
+            stroke="#FFFFFF"
+            strokeWidth="16"
+            strokeLinecap="round"
+          />
+          <path
+            d="M18 44 Q82 104 148 92"
+            fill="none"
+            stroke="url(#homeRainbowSlide)"
+            strokeWidth="10"
+            strokeLinecap="round"
+          />
+          {/* Pelota rodando */}
+          <circle cx="48" cy="46" r="18" fill="#FFFFFF" stroke="#FACC15" strokeWidth="3.5" />
+          <text x="48" y="53" textAnchor="middle" fontSize="22">⚽</text>
+          {/* Estrella flotante */}
+          <text x="95" y="64" textAnchor="middle" fontSize="20">⭐</text>
+          {/* Meta brillante */}
+          <circle cx="146" cy="72" r="24" fill="#FFFFFF" stroke="#FACC15" strokeWidth="4" />
+          <text x="146" y="81" textAnchor="middle" fontSize="26">🥅</text>
+        </svg>
+      </div>
+    ),
+  },
+  {
     id: "colorear",
     href: "/juegos/colorear",
     title: "Colorear",
@@ -492,6 +542,7 @@ export default function HomePage() {
     intruso: [],
     contar: [],
     nieve: [],
+    tobogan: [],
     colorear: [],
     sombras: [],
     series: [],

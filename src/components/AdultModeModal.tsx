@@ -44,6 +44,7 @@ const GAME_LIST: Array<{ id: GameId; emoji: string; name: string }> = [
   { id: "intruso", emoji: "🔍", name: "Diferente" },
   { id: "contar", emoji: "🐥", name: "Contar" },
   { id: "nieve", emoji: "⛄", name: "Muñeco" },
+  { id: "tobogan", emoji: "🌈", name: "Tobogán" },
   { id: "colorear", emoji: "🖍️", name: "Colorear" },
   { id: "sombras", emoji: "🐾", name: "Sombras" },
   { id: "series", emoji: "🚂", name: "Series" },
