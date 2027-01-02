@@ -1,11 +1,14 @@
+/* eslint-disable @next/next/no-img-element */
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
 import {
   CheckCircle2,
   Delete,
+  Download,
   Eye,
   EyeOff,
+  Images,
   Lock,
   LockOpen,
   Music,
@@ -31,6 +34,13 @@ import {
   type GameId,
   type GameProgress,
 } from "@/lib/storage";
+import {
+  clearAllPhotos,
+  deletePhoto,
+  getPhotos,
+  subscribePhotos,
+  type SavedPhoto,
+} from "@/lib/photos";
 import { playTap, stopSpeaking } from "@/lib/sound";
 import { getUnlockedStickers, STICKERS } from "@/lib/stickers";
 import { GAME_CATEGORIES } from "@/lib/categories";
@@ -61,6 +71,8 @@ const GAME_LIST: Array<{ id: GameId; emoji: string; name: string }> = [
   { id: "eco", emoji: "🎧", name: "Eco Musical" },
   { id: "formas", emoji: "🔷", name: "Formas" },
   { id: "buscar", emoji: "🔎", name: "Buscar" },
+  { id: "safari", emoji: "🦖", name: "Safari" },
+  { id: "fotomaton", emoji: "📸", name: "Fotomatón" },
 ];
 
 interface AdultModeModalProps {
@@ -73,12 +85,19 @@ export function AdultModeModal({ open, onClose }: AdultModeModalProps) {
   const [pin, setPin] = useState("");
   const [pinError, setPinError] = useState(false);
   const [progress, setProgress] = useState<GameProgress>(() => getProgress());
+  const [photos, setPhotos] = useState<SavedPhoto[]>([]);
   const [confirmResetAll, setConfirmResetAll] = useState(false);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
 
   useEffect(() => {
     setProgress(getProgress());
-    return subscribeProgress((next) => setProgress(next));
+    setPhotos(getPhotos());
+    const unsubProgress = subscribeProgress((next) => setProgress(next));
+    const unsubPhotos = subscribePhotos((next) => setPhotos(next));
+    return () => {
+      unsubProgress();
+      unsubPhotos();
+    };
   }, []);
 
   // Reset lock & transient UI whenever modal opens/closes
@@ -611,6 +630,72 @@ export function AdultModeModal({ open, onClose }: AdultModeModalProps) {
                   );
                 })}
               </div>
+            </section>
+
+            {/* Álbum de fotos de Dani (descargar o borrar) */}
+            <section className="flex flex-col gap-2.5 pt-1 border-t-2 border-slate-100">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-black uppercase tracking-wider text-slate-500 flex items-center gap-2">
+                  <Images className="w-4 h-4" />
+                  <span>Álbum de fotos de Dani ({photos.length})</span>
+                </h3>
+                {photos.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playTap();
+                      clearAllPhotos();
+                      showNotice("Álbum de fotos vaciado");
+                    }}
+                    className="text-xs font-black text-rose-600 hover:underline"
+                  >
+                    Vaciar álbum
+                  </button>
+                )}
+              </div>
+
+              {photos.length === 0 ? (
+                <p className="text-xs font-bold text-slate-400">
+                  Las fotos de Safari y Fotomatón se guardan solo en esta tablet.
+                </p>
+              ) : (
+                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                  {photos.map((photo) => (
+                    <div
+                      key={photo.id}
+                      className="relative rounded-xl overflow-hidden border-2 border-slate-200 bg-slate-100"
+                    >
+                      <img
+                        src={photo.dataUrl}
+                        alt={photo.label}
+                        className="w-full aspect-[4/3] object-cover"
+                      />
+                      <div className="flex items-center justify-between p-1 bg-white">
+                        <a
+                          href={photo.dataUrl}
+                          download={`dani-${photo.game}-n${photo.level}.jpg`}
+                          aria-label="Descargar foto"
+                          className="p-1.5 rounded-lg bg-sky-100 text-sky-700"
+                        >
+                          <Download className="w-4 h-4" />
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            playTap();
+                            deletePhoto(photo.id);
+                            showNotice("Foto eliminada");
+                          }}
+                          aria-label="Eliminar foto"
+                          className="p-1.5 rounded-lg bg-rose-100 text-rose-600"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </section>
 
             {/* Zona de reinicio global */}

@@ -20,7 +20,9 @@ export type GameId =
   | "topos"
   | "eco"
   | "formas"
-  | "buscar";
+  | "buscar"
+  | "safari"
+  | "fotomaton";
 
 export const TOTAL_LEVELS_PER_GAME = 1000;
 
@@ -47,6 +49,8 @@ export const GAME_TOTAL_LEVELS: Record<GameId, number> = {
   eco: 1000,
   formas: 1000,
   buscar: 1000,
+  safari: 50,
+  fotomaton: 50,
 };
 
 export function getTotalLevelsForGame(gameId: GameId): number {
@@ -76,6 +80,8 @@ export const ALL_GAME_IDS: GameId[] = [
   "eco",
   "formas",
   "buscar",
+  "safari",
+  "fotomaton",
 ];
 
 export type ProgressCategory =
@@ -100,7 +106,9 @@ export type ProgressCategory =
   | "molesCaught"
   | "echoSolved"
   | "shapesSolved"
-  | "hiddenFound";
+  | "hiddenFound"
+  | "safariPhotos"
+  | "fotomatonPhotos";
 
 export type CompletedLevelsMap = Record<GameId, number[]>;
 
@@ -128,6 +136,8 @@ export interface GameProgress {
   echoSolved: number;
   shapesSolved: number;
   hiddenFound: number;
+  safariPhotos: number;
+  fotomatonPhotos: number;
   completedLevels: CompletedLevelsMap;
   seenStickerIds: string[];
   muted: boolean;
@@ -164,6 +174,8 @@ function createEmptyLevels(): CompletedLevelsMap {
     eco: [],
     formas: [],
     buscar: [],
+    safari: [],
+    fotomaton: [],
   };
 }
 
@@ -191,6 +203,8 @@ const DEFAULT_PROGRESS: GameProgress = {
   echoSolved: 0,
   shapesSolved: 0,
   hiddenFound: 0,
+  safariPhotos: 0,
+  fotomatonPhotos: 0,
   completedLevels: createEmptyLevels(),
   seenStickerIds: [],
   muted: false,
@@ -234,7 +248,6 @@ function sanitizeHiddenGames(input: unknown): GameId[] {
       typeof item === "string" && (ALL_GAME_IDS as string[]).includes(item)
   );
   const unique = Array.from(new Set(valid));
-  // Asegurar que siempre quede al menos 1 juego visible en el menú
   if (unique.length >= ALL_GAME_IDS.length) {
     return unique.slice(0, ALL_GAME_IDS.length - 1);
   }
@@ -286,6 +299,8 @@ export function getProgress(): GameProgress {
       echoSolved: typeof parsed.echoSolved === "number" ? Math.max(0, Math.floor(parsed.echoSolved)) : 0,
       shapesSolved: typeof parsed.shapesSolved === "number" ? Math.max(0, Math.floor(parsed.shapesSolved)) : 0,
       hiddenFound: typeof parsed.hiddenFound === "number" ? Math.max(0, Math.floor(parsed.hiddenFound)) : 0,
+      safariPhotos: typeof parsed.safariPhotos === "number" ? Math.max(0, Math.floor(parsed.safariPhotos)) : 0,
+      fotomatonPhotos: typeof parsed.fotomatonPhotos === "number" ? Math.max(0, Math.floor(parsed.fotomatonPhotos)) : 0,
       completedLevels: sanitizeLevels(parsed.completedLevels),
       seenStickerIds: Array.isArray(parsed.seenStickerIds)
         ? Array.from(
@@ -401,7 +416,6 @@ export function toggleGameVisibility(gameId: GameId): GameProgress {
       hiddenGames: current.hiddenGames.filter((id) => id !== gameId),
     });
   }
-  // No permitir ocultar el último juego visible
   if (current.hiddenGames.length >= ALL_GAME_IDS.length - 1) {
     return current;
   }

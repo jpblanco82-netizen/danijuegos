@@ -900,6 +900,213 @@ export const COUNTING_LEVELS: CountingLevelConfig[] = Array.from({ length: 1000 
 });
 
 /* ============================================================================
+ * 7. SAFARI EN CASA — 50 NIVELES PROGRESIVOS (Fotografía AR en tu salón)
+ * ========================================================================== */
+
+export interface SafariCreature {
+  id: string;
+  emoji: string;
+  name: string;
+  article: string;
+}
+
+export interface SafariLevelConfig extends LevelMeta {
+  target: SafariCreature;
+  distractors: SafariCreature[];
+  goalPhotos: number;
+  speedBase: number;
+  viewfinderScale: number; // 0.68 (muy amplio) → 0.48 (preciso)
+  sceneGradient: string;
+  starsReward: number;
+}
+
+const SAFARI_CREATURES: SafariCreature[] = [
+  { id: "leon", emoji: "🦁", name: "León", article: "al León" },
+  { id: "dino-verde", emoji: "🦖", name: "Tiranosaurio", article: "al Tiranosaurio" },
+  { id: "dino-cuello", emoji: "🦕", name: "Dinosaurio", article: "al Dinosaurio" },
+  { id: "elefante", emoji: "🐘", name: "Elefante", article: "al Elefante" },
+  { id: "mono", emoji: "🐵", name: "Mono", article: "al Mono" },
+  { id: "panda", emoji: "🐼", name: "Panda", article: "al Panda" },
+  { id: "tigre", emoji: "🐯", name: "Tigre", article: "al Tigre" },
+  { id: "rana", emoji: "🐸", name: "Rana", article: "a la Rana" },
+  { id: "pulpo", emoji: "🐙", name: "Pulpo", article: "al Pulpo" },
+  { id: "delfin", emoji: "🐬", name: "Delfín", article: "al Delfín" },
+  { id: "cohete", emoji: "🚀", name: "Cohete", article: "al Cohete" },
+  { id: "mariposa", emoji: "🦋", name: "Mariposa", article: "a la Mariposa" },
+  { id: "perro", emoji: "🐶", name: "Perrito", article: "al Perrito" },
+  { id: "gato", emoji: "🐱", name: "Gatito", article: "al Gatito" },
+  { id: "tortuga", emoji: "🐢", name: "Tortuga", article: "a la Tortuga" },
+  { id: "zorro", emoji: "🦊", name: "Zorro", article: "al Zorro" },
+  { id: "unicornio", emoji: "🦄", name: "Unicornio", article: "al Unicornio" },
+  { id: "dragon", emoji: "🐉", name: "Dragón", article: "al Dragón" },
+  { id: "ovni", emoji: "🛸", name: "Platillo Volante", article: "al Platillo Volante" },
+  { id: "pinguino", emoji: "🐧", name: "Pingüino", article: "al Pingüino" },
+];
+
+const SAFARI_SCENES = [
+  "from-emerald-300 via-lime-200 to-sky-200",
+  "from-amber-200 via-yellow-200 to-emerald-200",
+  "from-cyan-300 via-sky-200 to-blue-200",
+  "from-indigo-300 via-purple-200 to-pink-200",
+  "from-orange-200 via-amber-200 to-rose-200",
+];
+
+export const SAFARI_LEVELS: SafariLevelConfig[] = Array.from({ length: 50 }, (_, idx) => {
+  const level = idx + 1;
+  const world = Math.floor(idx / 10) + 1;
+  const isMilestone = level % 10 === 0;
+  const target = SAFARI_CREATURES[idx % SAFARI_CREATURES.length];
+
+  const distractorCount =
+    level <= 8 ? 0 :
+    level <= 20 ? 1 :
+    level <= 34 ? 2 : 3;
+
+  const distractors: SafariCreature[] = [];
+  for (let k = 1; k <= distractorCount; k++) {
+    distractors.push(SAFARI_CREATURES[(idx + k * 3) % SAFARI_CREATURES.length]);
+  }
+
+  const goalPhotos =
+    level <= 6 ? 1 :
+    level <= 18 ? 2 :
+    level <= 34 ? 3 :
+    level <= 44 ? 4 : 5;
+
+  const speedBase = Math.min(92, 22 + Math.floor(level * 1.4));
+  const viewfinderScale = Math.max(0.48, 0.68 - Math.floor(idx / 10) * 0.045);
+  const starsReward = world <= 1 ? 2 : world <= 2 ? 3 : world <= 4 ? 4 : 5;
+
+  return {
+    level,
+    emoji: isMilestone ? "👑" : target.emoji,
+    title: isMilestone ? `Safari ${world}` : target.name,
+    objective:
+      goalPhotos === 1
+        ? `Fotografía ${target.article}`
+        : `Haz ${goalPhotos} fotos ${target.article}`,
+    target,
+    distractors,
+    goalPhotos,
+    speedBase,
+    viewfinderScale,
+    sceneGradient: SAFARI_SCENES[idx % SAFARI_SCENES.length],
+    starsReward,
+  };
+});
+
+/* ============================================================================
+ * 8. FOTOMATÓN DE DANI — 50 MISIONES CREATIVAS DE FOTOS, MARCOS Y PEGATINAS
+ * ========================================================================== */
+
+export interface PhotoFrameSpec {
+  id: string;
+  name: string;
+  emoji: string;
+  borderColor: string;
+  accentColor: string;
+  cornerEmojis: [string, string, string, string];
+}
+
+export const PHOTO_FRAMES: PhotoFrameSpec[] = [
+  { id: "arcoiris", name: "Arcoíris", emoji: "🌈", borderColor: "#F472B6", accentColor: "#FACC15", cornerEmojis: ["🌈", "⭐", "☁️", "✨"] },
+  { id: "dinos", name: "Dinosaurios", emoji: "🦕", borderColor: "#22C55E", accentColor: "#F97316", cornerEmojis: ["🦕", "🦖", "🌿", "🥚"] },
+  { id: "espacio", name: "Espacio", emoji: "🚀", borderColor: "#6366F1", accentColor: "#38BDF8", cornerEmojis: ["🚀", "🪐", "🌙", "⭐"] },
+  { id: "rey", name: "Corona Real", emoji: "👑", borderColor: "#F59E0B", accentColor: "#EF4444", cornerEmojis: ["👑", "💎", "⭐", "🎉"] },
+  { id: "oceano", name: "Océano", emoji: "🐠", borderColor: "#0EA5E9", accentColor: "#2DD4BF", cornerEmojis: ["🐠", "🐙", "🐳", "🫧"] },
+  { id: "fiesta", name: "Fiesta", emoji: "🎈", borderColor: "#EC4899", accentColor: "#A855F7", cornerEmojis: ["🎈", "🎂", "🎉", "🎁"] },
+  { id: "selva", name: "Selva", emoji: "🦁", borderColor: "#16A34A", accentColor: "#FACC15", cornerEmojis: ["🦁", "🐵", "🌴", "🍌"] },
+  { id: "corazones", name: "Corazones", emoji: "❤️", borderColor: "#EF4444", accentColor: "#FB7185", cornerEmojis: ["❤️", "💖", "✨", "🥰"] },
+];
+
+export interface PhotoPropSpec {
+  id: string;
+  name: string;
+  emoji: string;
+}
+
+export const PHOTO_PROPS: PhotoPropSpec[] = [
+  { id: "corona", name: "Corona", emoji: "👑" },
+  { id: "gafas", name: "Gafas molonas", emoji: "🕶️" },
+  { id: "sombrero", name: "Sombrero mago", emoji: "🎩" },
+  { id: "conejo", name: "Orejas de conejo", emoji: "🐰" },
+  { id: "pirata", name: "Pirata", emoji: "🏴‍☠️" },
+  { id: "astronauta", name: "Cohete", emoji: "🚀" },
+  { id: "dino", name: "Amigo Dino", emoji: "🦖" },
+  { id: "bigote", name: "Disfraz gracioso", emoji: "🥸" },
+  { id: "estrella", name: "Estrella", emoji: "⭐" },
+  { id: "arcoiris", name: "Arcoíris", emoji: "🌈" },
+];
+
+export interface FotomatonLevelConfig extends LevelMeta {
+  suggestedFrameId: string;
+  suggestedPropId: string;
+  posePrompt: string;
+  minStickers: number;
+  requireSpecificFrame: boolean;
+  requireSpecificProp: boolean;
+  starsReward: number;
+}
+
+const FUN_POSES = [
+  { emoji: "😁", text: "¡Pon tu mejor sonrisa!" },
+  { emoji: "🦁", text: "¡Pon cara de león rugiendo!" },
+  { emoji: "😜", text: "¡Saca la lengua graciosa!" },
+  { emoji: "😮", text: "¡Pon cara de sorpresa!" },
+  { emoji: "😎", text: "¡Pon pose de superhéroe!" },
+  { emoji: "🦕", text: "¡Haz como un dinosaurio!" },
+  { emoji: "🥳", text: "¡Levanta los brazos de fiesta!" },
+  { emoji: "🤖", text: "¡Pon cara de robot!" },
+  { emoji: "🐵", text: "¡Pon cara de monito!" },
+  { emoji: "👑", text: "¡Saluda como un rey!" },
+];
+
+export const FOTOMATON_LEVELS: FotomatonLevelConfig[] = Array.from({ length: 50 }, (_, idx) => {
+  const level = idx + 1;
+  const world = Math.floor(idx / 10) + 1;
+  const isMilestone = level % 10 === 0;
+  const frame = PHOTO_FRAMES[idx % PHOTO_FRAMES.length];
+  const prop = PHOTO_PROPS[idx % PHOTO_PROPS.length];
+  const pose = FUN_POSES[idx % FUN_POSES.length];
+
+  const minStickers =
+    level <= 5 ? 0 :
+    level <= 14 ? 1 :
+    level <= 26 ? 2 :
+    level <= 38 ? 3 :
+    level <= 46 ? 4 : 5;
+
+  const requireSpecificFrame = level >= 6 && level % 2 === 0;
+  const requireSpecificProp = level >= 11 && level % 3 !== 0;
+  const starsReward = world <= 1 ? 2 : world <= 2 ? 3 : world <= 4 ? 4 : 5;
+
+  let objective: string;
+  if (minStickers === 0) {
+    objective = `${pose.text} (Marco ${frame.name})`;
+  } else if (requireSpecificProp && requireSpecificFrame) {
+    objective = `Marco ${frame.name}, ${prop.name} y ${minStickers} pegatinas`;
+  } else if (requireSpecificFrame) {
+    objective = `Marco ${frame.name} y ${minStickers} pegatinas`;
+  } else {
+    objective = `${pose.text} + ${minStickers} pegatinas`;
+  }
+
+  return {
+    level,
+    emoji: isMilestone ? "👑" : pose.emoji,
+    title: isMilestone ? `Estudio ${world}` : frame.name,
+    objective,
+    suggestedFrameId: frame.id,
+    suggestedPropId: prop.id,
+    posePrompt: pose.text,
+    minStickers,
+    requireSpecificFrame,
+    requireSpecificProp,
+    starsReward,
+  };
+});
+
+/* ============================================================================
  * 7. MUÑECO DE NIEVE (BRAIN IT ON SNOWMAN) — 50 NIVELES DE FÍSICA CREATIVA
  * ========================================================================== */
 

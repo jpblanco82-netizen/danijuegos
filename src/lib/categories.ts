@@ -24,7 +24,7 @@ export const GAME_CATEGORIES: GameCategoryMeta[] = [
     activeGradient: "from-cyan-400 via-sky-500 to-blue-500",
     activeBorderBottom: "border-b-blue-700",
     chipBg: "bg-sky-50 border-sky-200 text-sky-800",
-    gameIds: ["aventura", "nieve", "tobogan", "laberinto", "puzzle", "topos"],
+    gameIds: ["aventura", "nieve", "tobogan", "laberinto", "puzzle", "topos", "safari"],
   },
   {
     id: "logica",
@@ -65,7 +65,7 @@ export const GAME_CATEGORIES: GameCategoryMeta[] = [
     activeGradient: "from-pink-400 via-rose-500 to-orange-400",
     activeBorderBottom: "border-b-rose-700",
     chipBg: "bg-rose-50 border-rose-200 text-rose-800",
-    gameIds: ["colorear", "pizarra", "xilofono", "eco"],
+    gameIds: ["colorear", "pizarra", "xilofono", "eco", "fotomaton"],
   },
 ];
 

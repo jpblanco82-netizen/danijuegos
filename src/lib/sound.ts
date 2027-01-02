@@ -188,6 +188,52 @@ export function playXylophoneNote(frequency: number): void {
   });
 }
 
+/** Sonido realista de obturador de cámara (¡CLIC-CHAK!) */
+export function playShutter(): void {
+  if (!canPlaySfx()) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  // Primer clic mecánico
+  playTone(1200, 0.035, { type: "square", volume: 0.12, endFrequency: 320 });
+  // Segundo clic del cierre
+  playTone(900, 0.045, {
+    type: "triangle",
+    volume: 0.16,
+    delay: 0.055,
+    endFrequency: 240,
+  });
+
+  // Pequeño soplo de ruido blanco para textura fotográfica
+  try {
+    const bufferSize = Math.floor(ctx.sampleRate * 0.06);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.14, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.06);
+    noise.connect(gain);
+    gain.connect(ctx.destination);
+    noise.start();
+  } catch {
+    // Ignore
+  }
+}
+
+/** Pitido alegre para cuenta atrás 3, 2, 1... ¡PATATA! */
+export function playCountdownBeep(isFinal = false): void {
+  if (isFinal) {
+    playTone(880, 0.22, { type: "triangle", volume: 0.24, endFrequency: 1174.66 });
+  } else {
+    playTone(587.33, 0.12, { type: "sine", volume: 0.2 });
+  }
+}
+
 /** Sonido cristalino suave al trazar un bloque o rampa de hielo */
 export function playIceDraw(): void {
   playTone(698.46, 0.08, { type: "sine", volume: 0.14, endFrequency: 880 });

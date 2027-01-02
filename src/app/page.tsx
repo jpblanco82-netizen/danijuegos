@@ -558,6 +558,41 @@ const GAMES: GameCardConfig[] = [
       </div>
     ),
   },
+  {
+    id: "safari",
+    href: "/juegos/safari",
+    title: "Safari",
+    speech: "¡A cazar dinosaurios con tu cámara, Dani!",
+    gradient: "from-teal-400 via-emerald-500 to-green-600",
+    borderBottom: "border-b-green-800",
+    badgeBg: "bg-green-950/25",
+    renderArt: () => (
+      <div className="relative flex items-center justify-center w-36 h-24 sm:w-40 sm:h-28 animate-float-slow">
+        <div className="w-24 h-20 rounded-2xl border-4 border-dashed border-yellow-200 bg-white/20 flex items-center justify-center text-5xl">
+          🦖
+        </div>
+        <span className="absolute -bottom-1 right-3 text-3xl drop-shadow-md">📸</span>
+      </div>
+    ),
+  },
+  {
+    id: "fotomaton",
+    href: "/juegos/fotomaton",
+    title: "Fotomatón",
+    speech: "¡Al fotomatón mágico, Dani! ¡Di patata!",
+    gradient: "from-pink-400 via-fuchsia-500 to-rose-500",
+    borderBottom: "border-b-rose-800",
+    badgeBg: "bg-rose-950/25",
+    renderArt: () => (
+      <div className="relative flex items-center justify-center w-36 h-24 sm:w-40 sm:h-28 animate-float-slow">
+        <div className="relative w-20 h-20 rounded-full bg-white/90 border-4 border-yellow-300 shadow-lg flex items-center justify-center text-5xl">
+          📸
+          <span className="absolute -top-4 left-1/2 -translate-x-1/2 text-3xl">👑</span>
+        </div>
+        <span className="absolute bottom-0 right-3 text-3xl animate-pulse-soft">✨</span>
+      </div>
+    ),
+  },
 ];
 
 export default function HomePage() {
@@ -597,6 +632,8 @@ export default function HomePage() {
     eco: [],
     formas: [],
     buscar: [],
+    safari: [],
+    fotomaton: [],
   });
 
   useEffect(() => {
