@@ -65,7 +65,7 @@ export const GAME_CATEGORIES: GameCategoryMeta[] = [
     activeGradient: "from-pink-400 via-rose-500 to-orange-400",
     activeBorderBottom: "border-b-rose-700",
     chipBg: "bg-rose-50 border-rose-200 text-rose-800",
-    gameIds: ["colorear", "pizarra", "xilofono", "eco", "fotomaton"],
+    gameIds: ["colorear", "pizarra", "xilofono", "eco", "fotomaton", "unicornio"],
   },
 ];
 

@@ -22,7 +22,8 @@ export type GameId =
   | "formas"
   | "buscar"
   | "safari"
-  | "fotomaton";
+  | "fotomaton"
+  | "unicornio";
 
 export const TOTAL_LEVELS_PER_GAME = 1000;
 
@@ -51,6 +52,7 @@ export const GAME_TOTAL_LEVELS: Record<GameId, number> = {
   buscar: 1000,
   safari: 50,
   fotomaton: 50,
+  unicornio: 50,
 };
 
 export function getTotalLevelsForGame(gameId: GameId): number {
@@ -82,6 +84,7 @@ export const ALL_GAME_IDS: GameId[] = [
   "buscar",
   "safari",
   "fotomaton",
+  "unicornio",
 ];
 
 export type ProgressCategory =
@@ -108,7 +111,8 @@ export type ProgressCategory =
   | "shapesSolved"
   | "hiddenFound"
   | "safariPhotos"
-  | "fotomatonPhotos";
+  | "fotomatonPhotos"
+  | "unicornioCared";
 
 export type CompletedLevelsMap = Record<GameId, number[]>;
 
@@ -138,6 +142,7 @@ export interface GameProgress {
   hiddenFound: number;
   safariPhotos: number;
   fotomatonPhotos: number;
+  unicornioCared: number;
   completedLevels: CompletedLevelsMap;
   seenStickerIds: string[];
   muted: boolean;
@@ -176,6 +181,7 @@ function createEmptyLevels(): CompletedLevelsMap {
     buscar: [],
     safari: [],
     fotomaton: [],
+    unicornio: [],
   };
 }
 
@@ -205,6 +211,7 @@ const DEFAULT_PROGRESS: GameProgress = {
   hiddenFound: 0,
   safariPhotos: 0,
   fotomatonPhotos: 0,
+  unicornioCared: 0,
   completedLevels: createEmptyLevels(),
   seenStickerIds: [],
   muted: false,
@@ -301,6 +308,7 @@ export function getProgress(): GameProgress {
       hiddenFound: typeof parsed.hiddenFound === "number" ? Math.max(0, Math.floor(parsed.hiddenFound)) : 0,
       safariPhotos: typeof parsed.safariPhotos === "number" ? Math.max(0, Math.floor(parsed.safariPhotos)) : 0,
       fotomatonPhotos: typeof parsed.fotomatonPhotos === "number" ? Math.max(0, Math.floor(parsed.fotomatonPhotos)) : 0,
+      unicornioCared: typeof parsed.unicornioCared === "number" ? Math.max(0, Math.floor(parsed.unicornioCared)) : 0,
       completedLevels: sanitizeLevels(parsed.completedLevels),
       seenStickerIds: Array.isArray(parsed.seenStickerIds)
         ? Array.from(

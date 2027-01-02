@@ -73,6 +73,7 @@ const GAME_LIST: Array<{ id: GameId; emoji: string; name: string }> = [
   { id: "buscar", emoji: "🔎", name: "Buscar" },
   { id: "safari", emoji: "🦖", name: "Safari" },
   { id: "fotomaton", emoji: "📸", name: "Fotomatón" },
+  { id: "unicornio", emoji: "🦄", name: "Unicornio" },
 ];
 
 interface AdultModeModalProps {

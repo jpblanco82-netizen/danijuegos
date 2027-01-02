@@ -246,6 +246,37 @@ export function playStickerStamp(): void {
   playTone(987.77, 0.09, { type: "sine", volume: 0.14, delay: 0.045 });
 }
 
+/** Sonido divertido de morder / comer (ñam ñam) para el unicornio */
+export function playMunch(): void {
+  playTone(340, 0.07, { type: "triangle", volume: 0.22, endFrequency: 210 });
+  playTone(420, 0.07, { type: "triangle", volume: 0.2, delay: 0.11, endFrequency: 240 });
+  playTone(520, 0.08, { type: "sine", volume: 0.18, delay: 0.22, endFrequency: 660 });
+}
+
+/** Nana suave tipo cajita de música para dormir al unicornio */
+export function playLullaby(): void {
+  const notes = [523.25, 659.25, 783.99, 659.25, 587.33, 523.25];
+  notes.forEach((freq, idx) => {
+    playTone(freq, 0.36, {
+      type: "sine",
+      volume: 0.14,
+      delay: idx * 0.22,
+    });
+  });
+}
+
+/** Arpa mágica ascendente al acariciar o transformar al unicornio */
+export function playUnicornMagic(): void {
+  const harp = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1318.5];
+  harp.forEach((freq, idx) => {
+    playTone(freq, 0.24, {
+      type: "sine",
+      volume: 0.14,
+      delay: idx * 0.045,
+    });
+  });
+}
+
 /** Sonido cristalino suave al trazar un bloque o rampa de hielo */
 export function playIceDraw(): void {
   playTone(698.46, 0.08, { type: "sine", volume: 0.14, endFrequency: 880 });

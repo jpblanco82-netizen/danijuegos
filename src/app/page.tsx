@@ -8,6 +8,7 @@ import { StarCounter } from "@/components/StarCounter";
 import { AdultModeModal } from "@/components/AdultModeModal";
 import { StickerAlbumModal } from "@/components/StickerAlbumModal";
 import { DaniAvatar } from "@/components/DaniAvatar";
+import { UnicornPetSvg } from "@/components/UnicornPetSvg";
 import {
   getProgress,
   getTotalLevelsForGame,
@@ -604,6 +605,25 @@ const GAMES: GameCardConfig[] = [
       </div>
     ),
   },
+  {
+    id: "unicornio",
+    href: "/juegos/unicornio",
+    title: "Unicornio",
+    speech: "¡Vamos a cuidar a tu unicornio mágico, Dani!",
+    gradient: "from-fuchsia-400 via-purple-400 to-sky-400",
+    borderBottom: "border-b-purple-700",
+    badgeBg: "bg-purple-950/25",
+    renderArt: () => (
+      <div className="relative flex items-center justify-center w-36 h-24 sm:w-40 sm:h-28">
+        <UnicornPetSvg
+          mood="happy"
+          accessory="crown"
+          isSparkling
+          className="w-28 h-26 sm:w-32 sm:h-28 drop-shadow-lg"
+        />
+      </div>
+    ),
+  },
 ];
 
 export default function HomePage() {
@@ -645,6 +665,7 @@ export default function HomePage() {
     buscar: [],
     safari: [],
     fotomaton: [],
+    unicornio: [],
   });
 
   useEffect(() => {

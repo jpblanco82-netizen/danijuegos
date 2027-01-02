@@ -1107,6 +1107,121 @@ export const FOTOMATON_LEVELS: FotomatonLevelConfig[] = Array.from({ length: 50 
 });
 
 /* ============================================================================
+ * 9. MI UNICORNIO (TAMAGOTCHI) — 50 MISIONES PROGRESIVAS DE CUIDADO MÁGICO
+ * ========================================================================== */
+
+export type UnicornTaskKind = "feed" | "bath" | "play" | "sleep" | "pet" | "dress";
+
+export interface UnicornMissionTask {
+  kind: UnicornTaskKind;
+  target: number;
+  emoji: string;
+  label: string;
+}
+
+export interface UnicornLevelConfig extends LevelMeta {
+  tasks: UnicornMissionTask[];
+  roomHint: "meadow" | "clouds" | "forest" | "castle" | "starry";
+  starsReward: number;
+}
+
+const UNICORN_TASK_META: Record<UnicornTaskKind, { emoji: string; label: string }> = {
+  feed: { emoji: "🍓", label: "Comer" },
+  bath: { emoji: "🫧", label: "Bañar" },
+  play: { emoji: "🎾", label: "Jugar" },
+  sleep: { emoji: "🌙", label: "Dormir" },
+  pet: { emoji: "💖", label: "Mimos" },
+  dress: { emoji: "👑", label: "Vestir" },
+};
+
+const UNICORN_ROOMS: Array<"meadow" | "clouds" | "forest" | "castle" | "starry"> = [
+  "meadow",
+  "forest",
+  "clouds",
+  "castle",
+  "starry",
+];
+
+const UNICORN_SINGLE_CYCLE: UnicornTaskKind[] = [
+  "feed",
+  "bath",
+  "pet",
+  "play",
+  "sleep",
+  "dress",
+];
+
+export const UNICORN_LEVELS: UnicornLevelConfig[] = Array.from({ length: 50 }, (_, idx) => {
+  const level = idx + 1;
+  const world = Math.floor(idx / 10) + 1;
+  const isMilestone = level % 10 === 0;
+  const roomHint = UNICORN_ROOMS[(world - 1) % UNICORN_ROOMS.length];
+
+  let tasks: UnicornMissionTask[] = [];
+
+  if (level <= 6) {
+    // Niveles 1-6: introduce una acción mágica cada nivel
+    const kind = UNICORN_SINGLE_CYCLE[idx];
+    const target = kind === "pet" ? 2 : kind === "play" ? 2 : 1;
+    tasks = [{ kind, target, ...UNICORN_TASK_META[kind] }];
+  } else if (level <= 16) {
+    // Niveles 7-16: 2 cuidados combinados
+    const k1 = UNICORN_SINGLE_CYCLE[idx % UNICORN_SINGLE_CYCLE.length];
+    const k2 = UNICORN_SINGLE_CYCLE[(idx + 2) % UNICORN_SINGLE_CYCLE.length];
+    tasks = [
+      { kind: k1, target: k1 === "pet" ? 2 : 1, ...UNICORN_TASK_META[k1] },
+      { kind: k2, target: k2 === "play" ? 2 : 1, ...UNICORN_TASK_META[k2] },
+    ];
+  } else if (level <= 30) {
+    // Niveles 17-30: 2-3 cuidados con un poco más de interacción
+    const k1 = UNICORN_SINGLE_CYCLE[idx % UNICORN_SINGLE_CYCLE.length];
+    const k2 = UNICORN_SINGLE_CYCLE[(idx + 1) % UNICORN_SINGLE_CYCLE.length];
+    const k3 = UNICORN_SINGLE_CYCLE[(idx + 3) % UNICORN_SINGLE_CYCLE.length];
+    tasks = [
+      { kind: k1, target: k1 === "sleep" || k1 === "dress" ? 1 : 2, ...UNICORN_TASK_META[k1] },
+      { kind: k2, target: k2 === "sleep" || k2 === "dress" ? 1 : 2, ...UNICORN_TASK_META[k2] },
+      ...(level % 2 === 0
+        ? [{ kind: k3, target: 1, ...UNICORN_TASK_META[k3] }]
+        : []),
+    ];
+  } else if (level <= 44) {
+    // Niveles 31-44: 3 cuidados completos
+    const k1 = UNICORN_SINGLE_CYCLE[idx % UNICORN_SINGLE_CYCLE.length];
+    const k2 = UNICORN_SINGLE_CYCLE[(idx + 2) % UNICORN_SINGLE_CYCLE.length];
+    const k3 = UNICORN_SINGLE_CYCLE[(idx + 4) % UNICORN_SINGLE_CYCLE.length];
+    tasks = [
+      { kind: k1, target: k1 === "sleep" || k1 === "dress" ? 1 : 2, ...UNICORN_TASK_META[k1] },
+      { kind: k2, target: k2 === "sleep" || k2 === "dress" ? 1 : 2, ...UNICORN_TASK_META[k2] },
+      { kind: k3, target: k3 === "sleep" || k3 === "dress" ? 1 : 2, ...UNICORN_TASK_META[k3] },
+    ];
+  } else {
+    // Niveles 45-50: Gran día mágico completo (4 cuidados!)
+    tasks = [
+      { kind: "feed", target: 2, ...UNICORN_TASK_META.feed },
+      { kind: "bath", target: 1, ...UNICORN_TASK_META.bath },
+      { kind: "play", target: 3, ...UNICORN_TASK_META.play },
+      { kind: level % 2 === 0 ? "sleep" : "dress", target: 1, ...UNICORN_TASK_META[level % 2 === 0 ? "sleep" : "dress"] },
+    ];
+  }
+
+  const starsReward = world <= 1 ? 2 : world <= 2 ? 3 : world <= 4 ? 4 : 5;
+  const primary = tasks[0];
+  const objective = tasks
+    .map((t) => `${t.emoji} ${t.label}${t.target > 1 ? ` ×${t.target}` : ""}`)
+    .join(" · ");
+
+  return {
+    level,
+    emoji: isMilestone ? "👑" : primary.emoji,
+    title: isMilestone ? `Fiesta ${world}` : primary.label,
+    objective,
+    tasks,
+    roomHint,
+    starsReward,
+  };
+});
+
+/* ============================================================================
  * 7. MUÑECO DE NIEVE (BRAIN IT ON SNOWMAN) — 50 NIVELES DE FÍSICA CREATIVA
  * ========================================================================== */
 
