@@ -568,10 +568,16 @@ const GAMES: GameCardConfig[] = [
     badgeBg: "bg-green-950/25",
     renderArt: () => (
       <div className="relative flex items-center justify-center w-36 h-24 sm:w-40 sm:h-28 animate-float-slow">
-        <div className="w-24 h-20 rounded-2xl border-4 border-dashed border-yellow-200 bg-white/20 flex items-center justify-center text-5xl">
-          🦖
+        <div className="relative w-28 h-22 rounded-2xl bg-slate-900/85 border-4 border-white shadow-xl flex items-center justify-center overflow-hidden">
+          <span className="absolute top-1.5 left-1.5 w-4 h-4 border-t-3 border-l-3 border-emerald-400 rounded-tl-md" />
+          <span className="absolute top-1.5 right-1.5 w-4 h-4 border-t-3 border-r-3 border-emerald-400 rounded-tr-md" />
+          <span className="absolute bottom-1.5 left-1.5 w-4 h-4 border-b-3 border-l-3 border-emerald-400 rounded-bl-md" />
+          <span className="absolute bottom-1.5 right-1.5 w-4 h-4 border-b-3 border-r-3 border-emerald-400 rounded-br-md" />
+          <span className="text-5xl drop-shadow-md">🦖</span>
         </div>
-        <span className="absolute -bottom-1 right-3 text-3xl drop-shadow-md">📸</span>
+        <span className="absolute -bottom-1 right-1 w-10 h-10 rounded-full bg-rose-500 border-3 border-white shadow-lg flex items-center justify-center text-xl">
+          📸
+        </span>
       </div>
     ),
   },
@@ -585,11 +591,16 @@ const GAMES: GameCardConfig[] = [
     badgeBg: "bg-rose-950/25",
     renderArt: () => (
       <div className="relative flex items-center justify-center w-36 h-24 sm:w-40 sm:h-28 animate-float-slow">
-        <div className="relative w-20 h-20 rounded-full bg-white/90 border-4 border-yellow-300 shadow-lg flex items-center justify-center text-5xl">
-          📸
-          <span className="absolute -top-4 left-1/2 -translate-x-1/2 text-3xl">👑</span>
+        <div className="relative w-22 h-24 rounded-2xl bg-white p-1.5 pb-4 border-2 border-yellow-300 shadow-xl -rotate-6 flex items-center justify-center">
+          <img
+            src="/dani-avatar.png"
+            alt="Dani en fotomatón"
+            draggable={false}
+            className="w-full h-full rounded-xl object-cover object-[50%_20%]"
+          />
+          <span className="absolute -top-4 left-1/2 -translate-x-1/2 text-3xl drop-shadow-md">👑</span>
         </div>
-        <span className="absolute bottom-0 right-3 text-3xl animate-pulse-soft">✨</span>
+        <span className="absolute bottom-0 right-2 text-3xl animate-pulse-soft drop-shadow-md">✨</span>
       </div>
     ),
   },

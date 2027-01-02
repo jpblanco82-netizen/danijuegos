@@ -234,6 +234,18 @@ export function playCountdownBeep(isFinal = false): void {
   }
 }
 
+/** Doble pitido realista de enfoque automático de cámara (AF-LOCK) */
+export function playFocusLock(): void {
+  playTone(1760, 0.055, { type: "sine", volume: 0.11 });
+  playTone(2093, 0.075, { type: "sine", volume: 0.11, delay: 0.075 });
+}
+
+/** Sonido crujiente al pegar una pegatina de vinilo sobre una foto */
+export function playStickerStamp(): void {
+  playTone(440, 0.07, { type: "triangle", volume: 0.2, endFrequency: 780 });
+  playTone(987.77, 0.09, { type: "sine", volume: 0.14, delay: 0.045 });
+}
+
 /** Sonido cristalino suave al trazar un bloque o rampa de hielo */
 export function playIceDraw(): void {
   playTone(698.46, 0.08, { type: "sine", volume: 0.14, endFrequency: 880 });
